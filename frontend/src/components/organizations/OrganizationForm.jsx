@@ -501,17 +501,30 @@ const OrganizationForm = ({ initialData = {}, onSubmit, loading = false }) => {
               <Input
                 label="Contract Signed Date"
                 type="date"
+                required
+                min={new Date().toISOString().split('T')[0]}
                 error={errors.contract_signed_date?.message}
-                {...register('contract_signed_date')}
+                {...register('contract_signed_date', {
+                  required: 'Contract signed date is required',
+                  validate: (value) => {
+                    const today = new Date().toISOString().split('T')[0];
+                    return value >= today || 'Signed date must be today or a future date';
+                  }
+                })}
               />
               <Input
                 label="Contract End Date"
                 type="date"
+                required
+                min={new Date(Date.now() + 86400000).toISOString().split('T')[0]}
                 error={errors.contract_end_date?.message}
                 {...register('contract_end_date', {
+                  required: 'Contract end date is required',
                   validate: (value) => {
-                    if (!value || !signedDate) return true;
-                    return new Date(value) > new Date(signedDate) || 'End date must be after signed date';
+                    const tomorrow = new Date(Date.now() + 86400000).toISOString().split('T')[0];
+                    if (value < tomorrow) return 'End date must be tomorrow or a future date';
+                    if (signedDate && new Date(value) <= new Date(signedDate)) return 'End date must be after signed date';
+                    return true;
                   }
                 })}
               />

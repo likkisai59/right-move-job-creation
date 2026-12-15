@@ -5,8 +5,8 @@ from typing import Optional
 class OrganizationCreate(BaseModel):
     organization_name: str = Field(..., min_length=1)
     status: str = Field(..., min_length=1)
-    contract_signed_date: Optional[date] = None
-    contract_end_date: Optional[date] = None
+    contract_signed_date: date
+    contract_end_date: date
     contract_document_url: Optional[str] = None
     contact_number: Optional[str] = None
     country_code: Optional[str] = Field(None)
@@ -29,6 +29,20 @@ class OrganizationCreate(BaseModel):
             return v.strip()
         return v
         
+    @field_validator("contract_signed_date")
+    @classmethod
+    def validate_signed_date(cls, v: date) -> date:
+        if v < date.today():
+            raise ValueError("Contract signed date must be today or a future date")
+        return v
+
+    @field_validator("contract_end_date")
+    @classmethod
+    def validate_end_date(cls, v: date) -> date:
+        if v <= date.today():
+            raise ValueError("Contract end date must be tomorrow or a future date")
+        return v
+
     @field_validator("status")
     @classmethod
     def validate_status(cls, v: str) -> str:
@@ -95,8 +109,8 @@ class OrganizationCreate(BaseModel):
 class OrganizationUpdate(BaseModel):
     organization_name: Optional[str] = None
     status: Optional[str] = None
-    contract_signed_date: Optional[date] = None
-    contract_end_date: Optional[date] = None
+    contract_signed_date: date
+    contract_end_date: date
     contract_document_url: Optional[str] = None
     contact_number: Optional[str] = None
     country_code: Optional[str] = Field(None)
@@ -111,6 +125,20 @@ class OrganizationUpdate(BaseModel):
     cgst: Optional[float] = None
     sgst: Optional[float] = None
     igst: Optional[float] = None
+
+    @field_validator("contract_signed_date")
+    @classmethod
+    def validate_signed_date(cls, v: date) -> date:
+        if v < date.today():
+            raise ValueError("Contract signed date must be today or a future date")
+        return v
+
+    @field_validator("contract_end_date")
+    @classmethod
+    def validate_end_date(cls, v: date) -> date:
+        if v <= date.today():
+            raise ValueError("Contract end date must be tomorrow or a future date")
+        return v
 
     @field_validator("status")
     @classmethod
@@ -181,8 +209,8 @@ class OrganizationResponse(BaseModel):
     organization_id: Optional[str] = None
     organization_name: Optional[str] = None
     status: Optional[str] = None
-    contract_signed_date: Optional[date] = None
-    contract_end_date: Optional[date] = None
+    contract_signed_date: date
+    contract_end_date: date
     contract_document_url: Optional[str] = None
     contact_number: Optional[str] = None
     country_code: Optional[str] = None
