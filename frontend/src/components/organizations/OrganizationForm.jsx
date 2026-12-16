@@ -168,7 +168,7 @@ const OrganizationForm = ({ initialData = {}, onSubmit, loading = false }) => {
       setError('organization_name', { type: 'manual', message: 'Organization already exists' });
       return;
     }
-    
+
     // Convert rate_cards back to comma-separated strings
     const validRateCards = (data.rate_cards || []).filter(rc => rc.band?.trim() || rc.rate?.trim());
     const bands = validRateCards.map(rc => rc.band?.trim() || '').join(',');
@@ -260,7 +260,7 @@ const OrganizationForm = ({ initialData = {}, onSubmit, loading = false }) => {
                 })}
               />
             </div>
-            
+
             <div className="md:col-span-2 grid grid-cols-1 md:grid-cols-3 gap-6">
               <Input
                 label="CGST (%)"
@@ -366,7 +366,7 @@ const OrganizationForm = ({ initialData = {}, onSubmit, loading = false }) => {
                     error={errors.rate_cards?.[index]?.band?.message}
                     {...register(`rate_cards.${index}.band`, { required: 'Band is required' })}
                   />
-                  
+
                   <div className="relative pr-10">
                     <Input
                       label="Rate"
@@ -375,7 +375,7 @@ const OrganizationForm = ({ initialData = {}, onSubmit, loading = false }) => {
                       error={errors.rate_cards?.[index]?.rate?.message}
                       {...register(`rate_cards.${index}.rate`, { required: 'Rate is required' })}
                     />
-                    
+
                     {fields.length > 1 && (
                       <button
                         type="button"
@@ -424,7 +424,7 @@ const OrganizationForm = ({ initialData = {}, onSubmit, loading = false }) => {
                       {...register(`pocs.${index}.poc_name`)}
                     />
                   </div>
-                  
+
                   <div className="md:col-span-2">
                     <Select
                       label="Code"
@@ -435,7 +435,7 @@ const OrganizationForm = ({ initialData = {}, onSubmit, loading = false }) => {
                       })}
                     />
                   </div>
-                  
+
                   <div className="md:col-span-3">
                     <Input
                       label="POC Contact"
@@ -460,7 +460,7 @@ const OrganizationForm = ({ initialData = {}, onSubmit, loading = false }) => {
                       })}
                     />
                   </div>
-                  
+
                   <div className="md:col-span-4 relative pr-10">
                     <Input
                       label="POC Email ID"
@@ -472,7 +472,7 @@ const OrganizationForm = ({ initialData = {}, onSubmit, loading = false }) => {
                         validate: (val) => !val || validateEmail(val)
                       })}
                     />
-                    
+
                     {pocFields.length > 1 && (
                       <button
                         type="button"
