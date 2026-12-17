@@ -277,3 +277,12 @@ export const fetchRecruiters = async () => {
   }));
 };
 
+// 8. INACTIVATE / EXIT EMPLOYEE (HR Central 3.1.3)
+export const inactivateEmployee = async (id, exitPayload) => {
+  const response = await api.post(`/employees/${id}/inactivate`, exitPayload);
+  return {
+    ...response.data,
+    data: mapToFrontend(response.data.data),
+  };
+};
+

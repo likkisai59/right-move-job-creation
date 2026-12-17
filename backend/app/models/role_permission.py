@@ -48,8 +48,8 @@ DEFAULT_ROLE_PERMISSIONS = {
     },
     "admin_admin": {
         "display_name": "Admin Admin",
-        "candidate": "not_visible",
-        "job": "not_visible",
+        "candidate": "all_access",
+        "job": "all_access",
         "organization": "all_access",
         "rmep": "all_access",
         "employee": "all_access",
@@ -68,8 +68,8 @@ DEFAULT_ROLE_PERMISSIONS = {
     },
     "hr": {
         "display_name": "HR",
-        "candidate": "not_visible",
-        "job": "not_visible",
+        "candidate": "all_access",
+        "job": "all_access",
         "organization": "not_visible",
         "rmep": "apply_leaves_approve_tickets",
         "employee": "add_edit_hr_delete",

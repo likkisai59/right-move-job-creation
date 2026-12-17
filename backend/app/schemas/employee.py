@@ -88,6 +88,31 @@ class EmployeeBase(BaseModel):
     insurance_policy_admitted: Optional[str] = None
     employee_password: Optional[str] = None
 
+    # HR Central fields
+    personal_email: Optional[str] = None
+    personal_mobile: Optional[str] = None
+    is_previous_employment_applicable: Optional[bool] = None
+    prev_doj: Optional[date] = None
+    prev_lwd: Optional[date] = None
+    last_salary: Optional[float] = None
+    experience_letter_url: Optional[str] = None
+    work_location: Optional[str] = None
+    employment_type: Optional[str] = None
+    account_holder_name: Optional[str] = None
+    bank_branch: Optional[str] = None
+    passbook_or_cheque_url: Optional[str] = None
+    basic_salary: Optional[float] = None
+    onboarding_checklist: Optional[str] = None
+    code_of_conduct_form: Optional[str] = None
+    date_of_exit: Optional[date] = None
+    reason_for_leaving: Optional[str] = None
+    reporting_manager_at_exit: Optional[str] = None
+    eligible_for_rehire: Optional[str] = None
+    exit_interview_form: Optional[str] = None
+    hr_exit_checklist: Optional[str] = None
+    admin_exit_checklist: Optional[str] = None
+    account_exit_checklist: Optional[str] = None
+
     # ─────────────────────────────────────────────────────────────
     # DUAL-LAYER BACKEND VALIDATORS
     # ─────────────────────────────────────────────────────────────
@@ -144,6 +169,31 @@ class EmployeeBase(BaseModel):
                 raise ValueError("Invalid IFSC code format (e.g. SBIN0001234)")
             return val
         return v
+
+    # HR Central fields
+    personal_email: Optional[str] = None
+    personal_mobile: Optional[str] = None
+    is_previous_employment_applicable: Optional[bool] = False
+    prev_doj: Optional[date] = None
+    prev_lwd: Optional[date] = None
+    last_salary: Optional[float] = None
+    experience_letter_url: Optional[str] = None
+    work_location: Optional[str] = None
+    employment_type: Optional[str] = None
+    account_holder_name: Optional[str] = None
+    bank_branch: Optional[str] = None
+    passbook_or_cheque_url: Optional[str] = None
+    basic_salary: Optional[float] = None
+    onboarding_checklist: Optional[str] = None
+    code_of_conduct_form: Optional[str] = None
+    date_of_exit: Optional[date] = None
+    reason_for_leaving: Optional[str] = None
+    reporting_manager_at_exit: Optional[str] = None
+    eligible_for_rehire: Optional[str] = None
+    exit_interview_form: Optional[str] = None
+    hr_exit_checklist: Optional[str] = None
+    admin_exit_checklist: Optional[str] = None
+    account_exit_checklist: Optional[str] = None
 
 
 class EmployeeCreateRequest(EmployeeBase):
@@ -264,6 +314,31 @@ class EmployeeUpdateRequest(BaseModel):
     id_card_admitted: Optional[str] = None
     insurance_policy_admitted: Optional[str] = None
     employee_password: Optional[str] = None
+
+    # HR Central fields
+    personal_email: Optional[str] = None
+    personal_mobile: Optional[str] = None
+    is_previous_employment_applicable: Optional[bool] = None
+    prev_doj: Optional[date] = None
+    prev_lwd: Optional[date] = None
+    last_salary: Optional[float] = None
+    experience_letter_url: Optional[str] = None
+    work_location: Optional[str] = None
+    employment_type: Optional[str] = None
+    account_holder_name: Optional[str] = None
+    bank_branch: Optional[str] = None
+    passbook_or_cheque_url: Optional[str] = None
+    basic_salary: Optional[float] = None
+    onboarding_checklist: Optional[str] = None
+    code_of_conduct_form: Optional[str] = None
+    date_of_exit: Optional[date] = None
+    reason_for_leaving: Optional[str] = None
+    reporting_manager_at_exit: Optional[str] = None
+    eligible_for_rehire: Optional[str] = None
+    exit_interview_form: Optional[str] = None
+    hr_exit_checklist: Optional[str] = None
+    admin_exit_checklist: Optional[str] = None
+    account_exit_checklist: Optional[str] = None
 
 
 class EmployeeResponse(EmployeeBase):

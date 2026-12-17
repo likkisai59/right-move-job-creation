@@ -114,3 +114,34 @@ class Employee(Base):
     is_first_login = Column(Boolean, default=True, nullable=False)
     otp_code = Column(String(10), nullable=True)
     otp_expiry = Column(DateTime, nullable=True)
+
+    # HR Central — Personal & Previous Employment Details
+    personal_email = Column(String(255), nullable=True)
+    personal_mobile = Column(String(50), nullable=True)
+    is_previous_employment_applicable = Column(Boolean, default=False, nullable=False)
+    prev_doj = Column(Date, nullable=True)
+    prev_lwd = Column(Date, nullable=True)
+    last_salary = Column(Float, nullable=True)
+    experience_letter_url = Column(String(255), nullable=True)
+
+    # HR Central — Employment & Finance Details
+    work_location = Column(String(255), nullable=True)
+    employment_type = Column(String(50), nullable=True)  # Full-time | Contractual
+    account_holder_name = Column(String(255), nullable=True)
+    bank_branch = Column(String(255), nullable=True)
+    passbook_or_cheque_url = Column(String(255), nullable=True)
+    basic_salary = Column(Float, nullable=True)
+
+    # HR Central — Onboarding Checklist & Code of Conduct (3.1.2)
+    onboarding_checklist = Column(String(2000), nullable=True)  # JSON string
+    code_of_conduct_form = Column(String(2000), nullable=True)  # JSON string
+
+    # HR Central — Exit Details & Checklists (3.1.3)
+    date_of_exit = Column(Date, nullable=True)
+    reason_for_leaving = Column(String(1000), nullable=True)
+    reporting_manager_at_exit = Column(String(255), nullable=True)
+    eligible_for_rehire = Column(String(10), nullable=True)  # Yes | No
+    exit_interview_form = Column(String(4000), nullable=True)  # JSON string
+    hr_exit_checklist = Column(String(1000), nullable=True)  # JSON string
+    admin_exit_checklist = Column(String(1000), nullable=True)  # JSON string
+    account_exit_checklist = Column(String(1000), nullable=True)  # JSON string

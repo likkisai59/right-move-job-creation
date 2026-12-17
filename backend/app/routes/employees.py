@@ -104,6 +104,32 @@ def serialize_employee(emp: Employee) -> dict:
         "whatsapp_business_configured": emp.whatsapp_business_configured,
         "id_card_admitted": emp.id_card_admitted,
         "insurance_policy_admitted": emp.insurance_policy_admitted,
+
+        # HR Central fields
+        "personal_email": emp.personal_email,
+        "personal_mobile": emp.personal_mobile,
+        "is_previous_employment_applicable": bool(emp.is_previous_employment_applicable),
+        "prev_doj": str(emp.prev_doj) if emp.prev_doj else None,
+        "prev_lwd": str(emp.prev_lwd) if emp.prev_lwd else None,
+        "last_salary": emp.last_salary,
+        "experience_letter_url": emp.experience_letter_url,
+        "work_location": emp.work_location,
+        "employment_type": emp.employment_type,
+        "account_holder_name": emp.account_holder_name,
+        "bank_branch": emp.bank_branch,
+        "passbook_or_cheque_url": emp.passbook_or_cheque_url,
+        "basic_salary": emp.basic_salary,
+        "onboarding_checklist": emp.onboarding_checklist,
+        "code_of_conduct_form": emp.code_of_conduct_form,
+        "date_of_exit": str(emp.date_of_exit) if emp.date_of_exit else None,
+        "reason_for_leaving": emp.reason_for_leaving,
+        "exit_type": emp.exit_type,
+        "reporting_manager_at_exit": emp.reporting_manager_at_exit,
+        "eligible_for_rehire": emp.eligible_for_rehire,
+        "exit_interview_form": emp.exit_interview_form,
+        "hr_exit_checklist": emp.hr_exit_checklist,
+        "admin_exit_checklist": emp.admin_exit_checklist,
+        "account_exit_checklist": emp.account_exit_checklist,
     }
 
 # ─────────────────────────────────────────────────────────────
@@ -338,5 +364,46 @@ def delete_employee(employee_id: int, db: Session = Depends(get_db)):
             content=success_response("Employee deleted successfully")
         )
     except Exception as exc:
+        traceback.print_exc()
+        return JSONResponse(status_code=500, content=error_response(str(exc)))
+
+
+# ─────────────────────────────────────────────────────────────
+# INACTIVATE / EXIT EMPLOYEE (HR Central 3.1.3)
+# ─────────────────────────────────────────────────────────────
+
+@router.post("/{employee_id}/inactivate")
+def inactivate_employee(
+    employee_id: int,
+    payload: EmployeeUpdateRequest,
+    db: Session = Depends(get_db)
+):
+    """
+    POST /api/employees/{employee_id}/inactivate
+    Marks an employee as Inactive, auto-captures reporting_manager_at_exit,
+    and saves Exit Details, Exit Interview Form, and Exit Checklists.
+    """
+    try:
+        emp = db.query(Employee).filter(Employee.id == employee_id).first()
+        if not emp:
+            return JSONResponse(status_code=404, content=error_response("Employee not found"))
+
+        update_data = payload.model_dump(exclude_unset=True)
+        emp.status = "Inactive"
+        if not emp.reporting_manager_at_exit:
+            emp.reporting_manager_at_exit = emp.reporting_to or ""
+
+        for field, value in update_data.items():
+            if hasattr(emp, field) and field != "status":
+                setattr(emp, field, value)
+
+        db.commit()
+        db.refresh(emp)
+        return JSONResponse(
+            status_code=200,
+            content=success_response("Employee inactivated and exit details saved.", serialize_employee(emp))
+        )
+    except Exception as exc:
+        db.rollback()
         traceback.print_exc()
         return JSONResponse(status_code=500, content=error_response(str(exc)))

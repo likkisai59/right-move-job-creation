@@ -1,10 +1,11 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { UserPlus, Search, Filter, Download } from 'lucide-react';
+import { UserPlus, UserX, Search, Filter, Download } from 'lucide-react';
 import PageContainer from '../../components/layout/PageContainer';
 import Button from '../../components/common/Button';
 import SortBy from '../../components/common/SortBy';
 import EmployeeTable from '../../components/employees/EmployeeTable';
+import ExitEmployeeModal from '../../components/employees/ExitEmployeeModal';
 import { EMPLOYEE_STATUS_OPTIONS, EMPLOYEE_BLOOD_GROUP_OPTIONS } from '../../utils/constants';
 import { fetchEmployees, deleteEmployee, exportEmployees } from '../../api/employeesApi';
 import { fetchDesignations } from '../../api/designationsApi';
@@ -17,6 +18,7 @@ const EmployeeListPage = () => {
   const [designations, setDesignations] = useState([]);
   const [loading, setLoading] = useState(true);
   const [exporting, setExporting] = useState(false);
+  const [isExitModalOpen, setIsExitModalOpen] = useState(false);
 
   const [filters, setFilters] = useState({
     search: '',
@@ -140,9 +142,18 @@ const EmployeeListPage = () => {
             {exporting ? 'Exporting...' : 'Export Excel'}
           </Button>
           {checkPermission('add_employee') && (
-            <Button onClick={() => navigate('/employees/create')} icon={UserPlus}>
-              Add Employee
-            </Button>
+            <>
+              <Button
+                variant="danger"
+                onClick={() => setIsExitModalOpen(true)}
+                icon={UserX}
+              >
+                Inactivate Employee
+              </Button>
+              <Button onClick={() => navigate('/employees/create')} icon={UserPlus}>
+                Add New Employee
+              </Button>
+            </>
           )}
         </div>
       }
@@ -152,12 +163,19 @@ const EmployeeListPage = () => {
           employees={employees}
           loading={loading}
           onEdit={handleEdit}
-          onDelete={handleDelete}
+          onDelete={null}
           filters={filters}
           onFilterChange={handleFilterChange}
           designations={designations}
         />
       </div>
+
+      <ExitEmployeeModal
+        isOpen={isExitModalOpen}
+        onClose={() => setIsExitModalOpen(false)}
+        employees={employees}
+        onSuccess={loadEmployees}
+      />
     </PageContainer>
   );
 };

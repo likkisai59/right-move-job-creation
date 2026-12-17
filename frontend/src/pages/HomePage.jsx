@@ -1,166 +1,226 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { 
-  Briefcase, 
-  Users, 
-  Building2, 
-  UserCheck, 
-  CalendarCheck, 
-  Wallet,
-  Sparkles,
-  ArrowRight
+import {
+  Briefcase,
+  Users,
+  CalendarCheck,
+  LayoutGrid,
+  ArrowRight,
+  Network,
+  Calendar,
+  ShieldCheck,
+  Info,
+  Megaphone,
+  ChevronLeft,
+  ChevronRight,
 } from 'lucide-react';
 import PageContainer from '../components/layout/PageContainer';
-import { getSystemRole } from '../api/authApi';
+import { getCurrentEmployee } from '../api/authApi';
+
+const BANNERS = [
+  {
+    tag: 'Company Update',
+    title: 'Welcome to Right Move CRM',
+    subtitle: 'Your central workspace for recruitment and HR operations.',
+    eventTag: 'Upcoming Event',
+    eventDate: '16',
+    eventMonth: 'DEC',
+    eventTitle: 'Quarterly HR & Ops Sync',
+    eventRange: '16 Dec – 20 Dec 2026',
+  },
+  {
+    tag: 'HR Announcement',
+    title: 'HR Central is Now Live',
+    subtitle: 'Manage employee master data, onboarding checklists, and exits in one place.',
+    eventTag: 'Reminder',
+    eventDate: '25',
+    eventMonth: 'DEC',
+    eventTitle: 'Year-End Holiday',
+    eventRange: '25 Dec 2026',
+  },
+];
 
 const HomePage = () => {
   const navigate = useNavigate();
-  const role = getSystemRole();
+  const employee = getCurrentEmployee() || {};
+  const firstName = (employee.name || employee.first_name || 'User').split(' ')[0];
+  const [bannerIdx, setBannerIdx] = useState(0);
 
-  const modules = [
+  const hour = new Date().getHours();
+  const greeting = hour < 12 ? 'Good Morning' : hour < 17 ? 'Good Afternoon' : 'Good Evening';
+
+  const mainModules = [
     {
       title: 'Jobs',
-      label: 'Jobs',
-      description: 'Manage corporate client job requirements, target openings, candidate shortlists, and BU details.',
-      path: '/jobs',
+      description: 'Explore all job openings across the company.',
+      cta: 'View Jobs',
       icon: Briefcase,
-      color: 'from-blue-500 to-indigo-600',
-      shadow: 'shadow-blue-500/10',
-      badge: 'Recruitment Needs'
+      gradient: 'from-blue-50 to-indigo-50 border-blue-100',
+      iconBg: 'bg-blue-600 text-white',
+      ctaColor: 'text-blue-600',
+      path: '/jobs',
     },
     {
       title: 'Candidates',
-      label: 'Candidates',
-      description: 'Onboard talent, monitor screening progress, trace interview schedules, and track joined statuses.',
-      path: '/candidates',
+      description: 'Access our talent pool and track candidates.',
+      cta: 'View Candidates',
       icon: Users,
-      color: 'from-indigo-500 to-purple-600',
-      shadow: 'shadow-indigo-500/10',
-      badge: 'Talent Pool'
+      gradient: 'from-purple-50 to-fuchsia-50 border-purple-100',
+      iconBg: 'bg-purple-600 text-white',
+      ctaColor: 'text-purple-600',
+      path: '/candidates',
     },
     {
-      title: 'Organizations',
-      label: 'Organizations',
-      description: 'Review corporate client organization profiles, locations, and system-wide GST registration settings.',
-      path: '/organizations',
-      icon: Building2,
-      color: 'from-emerald-500 to-teal-600',
-      shadow: 'shadow-emerald-500/10',
-      badge: 'Client Registry'
-    },
-    {
-      title: 'Employees',
-      label: 'Employees',
-      description: 'Onboard internally hired personnel, assign designations, business units, and compliance details.',
-      path: '/employees',
-      icon: UserCheck,
-      color: 'from-amber-500 to-orange-600',
-      shadow: 'shadow-orange-500/10',
-      badge: 'Internal Directory'
-    },
-    {
-      title: 'RMEP (Employee Portal)',
-      label: 'RMEP',
-      description: 'Direct portal for internally active employees. Mark attendance logs, file leave requests, and view tasks.',
-      path: '/attendance/portal',
+      title: 'RMEP',
+      description: 'Your personal workspace for attendance, leave and more.',
+      cta: 'Go to RMEP',
       icon: CalendarCheck,
-      color: 'from-fuchsia-500 to-pink-600',
-      shadow: 'shadow-fuchsia-500/10',
-      badge: 'Attendance & Leaves'
+      gradient: 'from-emerald-50 to-teal-50 border-emerald-100',
+      iconBg: 'bg-emerald-600 text-white',
+      ctaColor: 'text-emerald-600',
+      path: '/attendance',
     },
     {
-      title: 'Accounts',
-      label: 'Accounts',
-      description: 'Manage baseline compensation structures, process monthly payroll calculations, and print tax invoices.',
-      path: '/accounts',
-      icon: Wallet,
-      color: 'from-slate-700 to-slate-900',
-      shadow: 'shadow-slate-800/10',
-      badge: 'Payroll & Invoices'
-    }
+      title: 'HR Central',
+      description: 'Manage employee data, HR activities and insights.',
+      cta: 'Open HR Central',
+      icon: LayoutGrid,
+      gradient: 'from-amber-50 to-orange-50 border-amber-100',
+      iconBg: 'bg-amber-500 text-white',
+      ctaColor: 'text-amber-600',
+      path: '/hr-central',
+    },
   ];
 
-  const filteredModules = modules.filter(({ label }) => {
-    if (role === 'super_admin') return true;
-    if (role === 'admin_admin') return true;
-    
-    if (role === 'temporary') return ['Candidates'].includes(label);
-    if (role === 'account_user') return ['RMEP', 'Accounts'].includes(label);
-    if (role === 'admin_user') return ['Jobs', 'Candidates', 'Organizations', 'Employees', 'RMEP', 'Accounts'].includes(label);
-    if (role === 'hr') return ['Jobs', 'Candidates', 'Organizations', 'Employees', 'RMEP'].includes(label);
-    if (role === 'leader') return ['Jobs', 'Candidates', 'RMEP'].includes(label);
-    if (role === 'user') return ['Jobs', 'Candidates', 'RMEP'].includes(label);
-    return ['Jobs', 'Candidates', 'RMEP'].includes(label);
-  });
+  const resources = [
+    {
+      title: 'Company Hierarchy',
+      description: 'View organisation structure and reporting managers.',
+      cta: 'Explore',
+      icon: Network,
+      iconBg: 'bg-blue-50 text-blue-600',
+      ctaColor: 'text-blue-600',
+      path: '/employees',
+    },
+    {
+      title: 'Company Calendar',
+      description: 'Holidays, events, birthdays and optional leaves.',
+      cta: 'View Calendar',
+      icon: Calendar,
+      iconBg: 'bg-emerald-50 text-emerald-600',
+      ctaColor: 'text-emerald-600',
+      path: '/attendance/leaves',
+    },
+    {
+      title: 'HR Policies & NDA',
+      description: 'Access company policies and NDA documents.',
+      cta: 'View Policies',
+      icon: ShieldCheck,
+      iconBg: 'bg-purple-50 text-purple-600',
+      ctaColor: 'text-purple-600',
+      path: '/hr-central',
+    },
+    {
+      title: 'About Company',
+      description: 'Know more about RIGHT MOVE – our vision, values and journey.',
+      cta: 'Learn More',
+      icon: Info,
+      iconBg: 'bg-amber-50 text-amber-600',
+      ctaColor: 'text-amber-600',
+      path: '/hr-central',
+    },
+  ];
+
+  const banner = BANNERS[bannerIdx];
 
   return (
-    <PageContainer
-      title="Home"
-      subtitle="Overview of all Right Move systems, tools, and operations modules"
-    >
-      <div className="flex flex-col gap-8 animate-fade-in max-w-7xl mx-auto pb-12 w-full justify-center flex-1">
-        
-        {/* Welcome Premium Header Banner */}
-        <div className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 p-8 md:p-10 text-white shadow-xl shadow-indigo-950/15 border border-indigo-900/40">
-          <div className="absolute right-0 top-0 -translate-y-6 translate-x-6 opacity-10 blur-sm pointer-events-none">
-            <Sparkles size={250} className="text-indigo-400" />
-          </div>
-          <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
-            <div>
-              <div className="flex items-center gap-2 mb-2.5">
-                <span className="px-2.5 py-0.5 rounded-full bg-blue-500/30 border border-blue-400/20 text-xs font-black uppercase tracking-wider text-blue-200">
-                  Operations Control
-                </span>
-                <span className="text-xs text-blue-300 font-semibold">•</span>
-                <span className="text-xs text-blue-300 font-medium">Right Move Staffing Solutions</span>
+    <PageContainer>
+      <div className="space-y-7">
+        {/* Greeting Header */}
+        <div className="rounded-2xl bg-gradient-to-r from-sky-50 via-blue-50 to-indigo-100 border border-blue-100 p-6">
+          <h1 className="text-2xl font-bold text-slate-900">
+            {greeting}, {firstName}!
+          </h1>
+          <p className="text-sm text-slate-600 mt-1">
+            Welcome to RIGHT MOVE CRM. Your central workspace for recruitment and HR operations.
+          </p>
+
+          {/* Company Update & Upcoming Event Carousel */}
+          <div className="mt-5 bg-white/90 backdrop-blur rounded-xl border border-blue-100 p-4 flex flex-col md:flex-row items-center justify-between gap-4 shadow-sm">
+            <button
+              type="button"
+              onClick={() => setBannerIdx((prev) => (prev - 1 + BANNERS.length) % BANNERS.length)}
+              className="p-1.5 rounded-full hover:bg-slate-100 text-slate-500 hidden md:flex"
+              aria-label="Previous"
+            >
+              <ChevronLeft size={18} />
+            </button>
+
+            <div className="flex-1 flex flex-col md:flex-row items-start md:items-center justify-between gap-4 w-full">
+              <div className="flex items-center gap-3">
+                <div className="w-11 h-11 rounded-xl bg-blue-100 text-blue-600 flex items-center justify-center shrink-0">
+                  <Megaphone size={22} />
+                </div>
+                <div>
+                  <span className="inline-block text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-blue-600 text-white">
+                    {banner.tag}
+                  </span>
+                  <h3 className="text-sm font-bold text-slate-900 mt-1">{banner.title}</h3>
+                  <p className="text-xs text-slate-500">{banner.subtitle}</p>
+                </div>
               </div>
-              <h1 className="text-3xl md:text-4xl font-extrabold tracking-tight">Operations Management System</h1>
-              <p className="text-base text-indigo-100/80 mt-2 max-w-2xl font-medium leading-relaxed">
-                Welcome back! Select a module below to quickly access client settings, candidates, internal employee logs, and financial calculations.
-              </p>
+
+              <div className="hidden md:block h-10 w-px bg-gray-200" />
+
+              <div className="flex items-center gap-3">
+                <div className="w-11 h-11 rounded-xl border border-red-200 bg-red-50 flex flex-col items-center justify-center shrink-0">
+                  <span className="text-sm font-bold text-slate-900 leading-none">{banner.eventDate}</span>
+                  <span className="text-[10px] font-semibold text-red-600 uppercase">{banner.eventMonth}</span>
+                </div>
+                <div>
+                  <span className="inline-block text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-purple-600 text-white">
+                    {banner.eventTag}
+                  </span>
+                  <h3 className="text-sm font-bold text-slate-900 mt-1">{banner.eventTitle}</h3>
+                  <p className="text-xs text-slate-500">{banner.eventRange}</p>
+                </div>
+              </div>
             </div>
+
+            <button
+              type="button"
+              onClick={() => setBannerIdx((prev) => (prev + 1) % BANNERS.length)}
+              className="p-1.5 rounded-full hover:bg-slate-100 text-slate-500 hidden md:flex"
+              aria-label="Next"
+            >
+              <ChevronRight size={18} />
+            </button>
           </div>
         </div>
 
-        {/* Center Grid Body Section */}
-        <div className="flex flex-col items-center justify-center w-full mt-4">
-          <h2 className="text-xs font-black text-gray-400 uppercase tracking-widest mb-6 self-start flex items-center gap-2">
-            <Sparkles size={14} className="text-blue-500" /> System Control Panels
+        {/* Main Modules */}
+        <div>
+          <h2 className="text-base font-bold text-slate-900 border-l-4 border-blue-600 pl-2.5 mb-4">
+            Main Modules
           </h2>
-          
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 w-full">
-            {filteredModules.map((m, idx) => {
-              const Icon = m.icon;
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            {mainModules.map((mod) => {
+              const Icon = mod.icon;
               return (
                 <div
-                  key={idx}
-                  onClick={() => navigate(m.path)}
-                  className="bg-white rounded-2xl border border-gray-150 shadow-sm hover:shadow-lg hover:border-blue-200 transition-all duration-300 p-6 flex flex-col justify-between group cursor-pointer relative overflow-hidden"
+                  key={mod.title}
+                  onClick={() => navigate(mod.path)}
+                  className={`rounded-xl border bg-gradient-to-br ${mod.gradient} p-5 cursor-pointer hover:shadow-md transition-all flex flex-col justify-between`}
                 >
-                  {/* Subtle top border color glow */}
-                  <div className={`absolute top-0 left-0 right-0 h-1 bg-gradient-to-r ${m.color}`} />
-                  
                   <div>
-                    <div className="flex items-center justify-between">
-                      <span className="px-2 py-0.5 rounded-md bg-slate-50 text-[10px] font-bold text-gray-400 group-hover:text-blue-600 group-hover:bg-blue-50 transition-colors uppercase tracking-wider border border-gray-100">
-                        {m.badge}
-                      </span>
-                      <div className={`w-10 h-10 rounded-xl bg-gradient-to-br ${m.color} text-white flex items-center justify-center shadow-md ${m.shadow} group-hover:scale-110 transition-transform duration-300`}>
-                        <Icon size={20} />
-                      </div>
+                    <div className={`w-10 h-10 rounded-lg ${mod.iconBg} flex items-center justify-center mb-3`}>
+                      <Icon size={20} />
                     </div>
-                    
-                    <h3 className="text-lg font-bold text-gray-800 mt-4 group-hover:text-blue-600 transition-colors">
-                      {m.title}
-                    </h3>
-                    <p className="text-xs text-gray-500 font-medium leading-relaxed mt-2">
-                      {m.description}
-                    </p>
+                    <h3 className="text-base font-bold text-slate-900">{mod.title}</h3>
+                    <p className="text-xs text-slate-600 mt-1 leading-relaxed">{mod.description}</p>
                   </div>
-
-                  <div className="mt-6 pt-4 border-t border-slate-50 flex items-center justify-between text-xs font-bold text-blue-600 group-hover:text-blue-700">
-                    <span>Open Module</span>
-                    <ArrowRight size={14} className="transform group-hover:translate-x-1 transition-transform" />
+                  <div className={`mt-4 inline-flex items-center gap-1 text-xs font-semibold ${mod.ctaColor}`}>
+                    {mod.cta} <ArrowRight size={14} />
                   </div>
                 </div>
               );
@@ -168,6 +228,38 @@ const HomePage = () => {
           </div>
         </div>
 
+        {/* Company Resources */}
+        <div>
+          <h2 className="text-base font-bold text-slate-900 border-l-4 border-blue-600 pl-2.5 mb-1">
+            Company Resources
+          </h2>
+          <p className="text-xs text-slate-500 mb-4 pl-3.5">
+            Quick access to important company information
+          </p>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            {resources.map((res) => {
+              const Icon = res.icon;
+              return (
+                <div
+                  key={res.title}
+                  onClick={() => navigate(res.path)}
+                  className="bg-white rounded-xl border border-gray-200 p-4 cursor-pointer hover:border-blue-300 hover:shadow-sm transition-all flex items-start gap-3"
+                >
+                  <div className={`w-10 h-10 rounded-lg ${res.iconBg} flex items-center justify-center shrink-0`}>
+                    <Icon size={20} />
+                  </div>
+                  <div className="min-w-0">
+                    <h3 className="text-sm font-bold text-slate-900">{res.title}</h3>
+                    <p className="text-xs text-slate-500 mt-0.5 line-clamp-2">{res.description}</p>
+                    <span className={`mt-2 inline-flex items-center gap-1 text-xs font-semibold ${res.ctaColor}`}>
+                      {res.cta} <ArrowRight size={12} />
+                    </span>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
       </div>
     </PageContainer>
   );

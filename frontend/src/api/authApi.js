@@ -144,6 +144,8 @@ export const SYSTEM_ROLE_PERMISSIONS = {
 
     admin_admin: [
         'view_home', 'view_dashboard',
+        'view_jobs', 'add_job', 'edit_job',
+        'view_candidates', 'add_candidate', 'edit_candidate',
         'view_organizations', 'add_organization', 'edit_organization', 'delete_organization',
         'view_employees', 'add_employee', 'edit_employee', 'delete_employee',
         'view_accounts', // View-only in Accounts module
@@ -160,6 +162,8 @@ export const SYSTEM_ROLE_PERMISSIONS = {
 
     hr: [
         'view_home', 'view_dashboard',
+        'view_jobs', 'add_job', 'edit_job',
+        'view_candidates', 'add_candidate', 'edit_candidate',
         'view_employees', 'add_employee', 'edit_employee', 'delete_employee',
         'view_rmep', 'manage_rmep',
     ],
@@ -203,9 +207,9 @@ export const SYSTEM_ROLE_PERMISSIONS = {
 // ── Single Source of Truth for Navigation Access ────────────────
 export const ROLE_NAVIGATION_ACCESS = {
     super_admin: ['Home', 'Dashboard', 'Jobs', 'Candidates', 'Organizations', 'Employees', 'RMEP', 'Accounts', 'Settings'],
-    admin_admin: ['Home', 'Dashboard', 'Organizations', 'Employees', 'RMEP', 'Accounts', 'Settings'],
+    admin_admin: ['Home', 'Dashboard', 'Jobs', 'Candidates', 'Organizations', 'Employees', 'RMEP', 'Accounts', 'Settings'],
     admin_user: ['Home', 'Dashboard', 'Organizations', 'Employees', 'RMEP'],
-    hr: ['Home', 'Dashboard', 'Employees', 'RMEP'],
+    hr: ['Home', 'Dashboard', 'Jobs', 'Candidates', 'Employees', 'RMEP'],
     leader: ['Home', 'Dashboard', 'Jobs', 'Candidates', 'RMEP'],
     user: ['Home', 'Dashboard', 'Jobs', 'Candidates', 'RMEP'],
     account_user: ['Home', 'Dashboard', 'Organizations', 'Employees', 'RMEP', 'Accounts'],
@@ -219,6 +223,9 @@ export const hasNavPermission = (navLabel, customRole = null) => {
     const role = customRole || getSystemRole();
     if (role === 'super_admin') return true;
     const allowedNavs = ROLE_NAVIGATION_ACCESS[role] || [];
+    if (navLabel === 'HR Central') {
+        return allowedNavs.includes('HR Central') || allowedNavs.includes('Employees');
+    }
     return allowedNavs.includes(navLabel);
 };
 

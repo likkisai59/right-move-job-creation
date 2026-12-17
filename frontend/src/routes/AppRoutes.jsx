@@ -16,8 +16,10 @@ import OrganizationCreatePage from '../pages/organizations/OrganizationCreatePag
 import OrganizationListPage from '../pages/organizations/OrganizationListPage';
 import OrganizationEditPage from '../pages/organizations/OrganizationEditPage';
 import EmployeeListPage from '../pages/employees/EmployeeListPage';
+import HRCentralPage from '../pages/hr/HRCentralPage';
 import AddEmployeePage from '../pages/employees/AddEmployeePage';
 import EditEmployeePage from '../pages/employees/EditEmployeePage';
+import HROnboardingChecklistPage from '../pages/employees/HROnboardingChecklistPage';
 import SettingsPage from '../pages/settings/SettingsPage';
 import PendingRolePage from '../pages/PendingRolePage';
 import LoginPage from '../pages/LoginPage';
@@ -151,34 +153,36 @@ const AppRoutes = () => {
                     <Route path="/home" element={<HomePage />} />
                     <Route path="/dashboard" element={<Dashboard />} />
 
-                     {/* Jobs */}
-                     <Route path="/jobs" element={<PermissionProtectedRoute action="view_jobs"><JobListPage /></PermissionProtectedRoute>} />
-                     <Route path="/jobs/create" element={<PermissionProtectedRoute action="add_job"><CreateJobPage /></PermissionProtectedRoute>} />
-                     <Route path="/jobs/:id" element={<PermissionProtectedRoute action="view_jobs"><JobDetailsPage /></PermissionProtectedRoute>} />
-                     <Route path="/jobs/edit/:id" element={<PermissionProtectedRoute action="view_jobs"><EditJobPage /></PermissionProtectedRoute>} />
- 
-                     {/* Candidates */}
-                     <Route path="/candidates" element={<PermissionProtectedRoute action="view_candidates"><CandidateListPage /></PermissionProtectedRoute>} />
-                     <Route path="/candidates/create" element={<PermissionProtectedRoute action="add_candidate"><AddCandidatePage /></PermissionProtectedRoute>} />
-                     <Route path="/candidates/edit/:id" element={<PermissionProtectedRoute action="view_candidates"><EditCandidatePage /></PermissionProtectedRoute>} />
-                     <Route path="/candidates/:id" element={<PermissionProtectedRoute action="view_candidates"><CandidateDetails /></PermissionProtectedRoute>} />
- 
-                     {/* Global Search */}
-                     <Route path="/search" element={<GlobalSearchPage />} />
- 
-                     {/* Organizations */}
-                     <Route path="/organizations" element={<PermissionProtectedRoute action="view_organizations"><OrganizationListPage /></PermissionProtectedRoute>} />
-                     <Route path="/organizations/create" element={<PermissionProtectedRoute action="add_organization"><OrganizationCreatePage /></PermissionProtectedRoute>} />
-                     <Route path="/organizations/edit/:id" element={<PermissionProtectedRoute action="view_organizations"><OrganizationEditPage /></PermissionProtectedRoute>} />
- 
-                     {/* Employees */}
-                     <Route path="/employees" element={<PermissionProtectedRoute action="view_employees"><EmployeeListPage /></PermissionProtectedRoute>} />
-                     <Route path="/employees/create" element={<PermissionProtectedRoute action="add_employee"><AddEmployeePage /></PermissionProtectedRoute>} />
-                     <Route path="/employees/edit/:id" element={<PermissionProtectedRoute action="view_employees"><EditEmployeePage /></PermissionProtectedRoute>} />
+                    {/* Jobs */}
+                    <Route path="/jobs" element={<PermissionProtectedRoute action="view_jobs"><JobListPage /></PermissionProtectedRoute>} />
+                    <Route path="/jobs/create" element={<PermissionProtectedRoute action="add_job"><CreateJobPage /></PermissionProtectedRoute>} />
+                    <Route path="/jobs/:id" element={<PermissionProtectedRoute action="view_jobs"><JobDetailsPage /></PermissionProtectedRoute>} />
+                    <Route path="/jobs/edit/:id" element={<PermissionProtectedRoute action="view_jobs"><EditJobPage /></PermissionProtectedRoute>} />
+                     <Route path="/employees/onboarding-checklist/:id" element={<PermissionProtectedRoute action="view_employees"><HROnboardingChecklistPage /></PermissionProtectedRoute>} />
 
-                     {/* Accounts */}
-                     <Route path="/accounts" element={<PermissionProtectedRoute action="view_accounts"><AccountsPage /></PermissionProtectedRoute>} />
-                     <Route path="/accounts/edit/:employeeId" element={<PermissionProtectedRoute action="edit_accounts"><EditAccountPage /></PermissionProtectedRoute>} />
+                    {/* Candidates */}
+                    <Route path="/candidates" element={<PermissionProtectedRoute action="view_candidates"><CandidateListPage /></PermissionProtectedRoute>} />
+                    <Route path="/candidates/create" element={<PermissionProtectedRoute action="add_candidate"><AddCandidatePage /></PermissionProtectedRoute>} />
+                    <Route path="/candidates/edit/:id" element={<PermissionProtectedRoute action="view_candidates"><EditCandidatePage /></PermissionProtectedRoute>} />
+                    <Route path="/candidates/:id" element={<PermissionProtectedRoute action="view_candidates"><CandidateDetails /></PermissionProtectedRoute>} />
+
+                    {/* Global Search */}
+                    <Route path="/search" element={<GlobalSearchPage />} />
+
+                    {/* Organizations */}
+                    <Route path="/organizations" element={<PermissionProtectedRoute action="view_organizations"><OrganizationListPage /></PermissionProtectedRoute>} />
+                    <Route path="/organizations/create" element={<PermissionProtectedRoute action="add_organization"><OrganizationCreatePage /></PermissionProtectedRoute>} />
+                    <Route path="/organizations/edit/:id" element={<PermissionProtectedRoute action="view_organizations"><OrganizationEditPage /></PermissionProtectedRoute>} />
+
+                    {/* HR Central & Employees */}
+                    <Route path="/hr-central" element={<PermissionProtectedRoute action="view_employees"><HRCentralPage /></PermissionProtectedRoute>} />
+                    <Route path="/employees" element={<PermissionProtectedRoute action="view_employees"><EmployeeListPage /></PermissionProtectedRoute>} />
+                    <Route path="/employees/create" element={<PermissionProtectedRoute action="add_employee"><AddEmployeePage /></PermissionProtectedRoute>} />
+                    <Route path="/employees/edit/:id" element={<PermissionProtectedRoute action="view_employees"><EditEmployeePage /></PermissionProtectedRoute>} />
+
+                    {/* Accounts */}
+                    <Route path="/accounts" element={<PermissionProtectedRoute action="view_accounts"><AccountsPage /></PermissionProtectedRoute>} />
+                    <Route path="/accounts/edit/:employeeId" element={<PermissionProtectedRoute action="edit_accounts"><EditAccountPage /></PermissionProtectedRoute>} />
 
                     {/* Settings */}
                     <Route path="/settings" element={<PermissionProtectedRoute action="view_settings"><SettingsPage /></PermissionProtectedRoute>} />
