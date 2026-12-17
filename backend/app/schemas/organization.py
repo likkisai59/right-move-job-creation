@@ -209,8 +209,8 @@ class OrganizationResponse(BaseModel):
     organization_id: Optional[str] = None
     organization_name: Optional[str] = None
     status: Optional[str] = None
-    contract_signed_date: date
-    contract_end_date: date
+    contract_signed_date: Optional[date] = None
+    contract_end_date: Optional[date] = None
     contract_document_url: Optional[str] = None
     contact_number: Optional[str] = None
     country_code: Optional[str] = None

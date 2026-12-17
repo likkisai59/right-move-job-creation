@@ -1,4 +1,6 @@
-from sqlalchemy import Column, Integer, String, Date, Text, func
+from datetime import date
+
+from sqlalchemy import Column, Integer, String, Date, Text
 from app.core.database import Base
 
 class Ticket(Base):
@@ -11,6 +13,6 @@ class Ticket(Base):
     raised_by = Column(String(100), nullable=False, index=True) # Employee ID
     assigned_to = Column(String(100), nullable=False, index=True) # Employee ID
     
-    raised_on = Column(Date, nullable=False, server_default=func.current_date())
+    raised_on = Column(Date, nullable=False, default=date.today)
     resolved_by = Column(String(100), nullable=True) # Employee ID
     resolved_on = Column(Date, nullable=True)
