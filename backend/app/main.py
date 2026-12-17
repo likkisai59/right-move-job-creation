@@ -52,6 +52,8 @@ from app.routes import candidates
 from app.routes import organizations
 from app.routes import auth
 from app.routes import employees
+from app.routes import hr_calendar
+from app.models import hr_calendar as hr_calendar_model  # noqa: F401
 from app.routes import attendance
 from app.routes import designation as designation_router
 from app.routes import business_unit as business_unit_router
@@ -219,6 +221,7 @@ app.include_router(candidates.router)
 app.include_router(organizations.router)
 app.include_router(auth.router)
 app.include_router(employees.router)
+app.include_router(hr_calendar.router)
 app.include_router(attendance.router)
 app.include_router(designation_router.router)
 app.include_router(business_unit_router.router)

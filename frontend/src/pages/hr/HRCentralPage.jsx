@@ -20,8 +20,8 @@ const HRCentralPage = () => {
       description: 'Track important events and activities',
       icon: Calendar,
       iconBg: 'bg-blue-50 text-blue-600',
-      path: null,
-      badge: 'Coming Soon',
+      path: '/hr-central/calendar',
+      badge: null,
     },
     {
       title: 'To-Do List',

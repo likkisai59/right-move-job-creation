@@ -17,6 +17,7 @@ import OrganizationListPage from '../pages/organizations/OrganizationListPage';
 import OrganizationEditPage from '../pages/organizations/OrganizationEditPage';
 import EmployeeListPage from '../pages/employees/EmployeeListPage';
 import HRCentralPage from '../pages/hr/HRCentralPage';
+import HRCalendarPage from '../pages/hr/HRCalendarPage';
 import AddEmployeePage from '../pages/employees/AddEmployeePage';
 import EditEmployeePage from '../pages/employees/EditEmployeePage';
 import HROnboardingChecklistPage from '../pages/employees/HROnboardingChecklistPage';
@@ -176,6 +177,7 @@ const AppRoutes = () => {
 
                     {/* HR Central & Employees */}
                     <Route path="/hr-central" element={<PermissionProtectedRoute action="view_employees"><HRCentralPage /></PermissionProtectedRoute>} />
+                    <Route path="/hr-central/calendar" element={<PermissionProtectedRoute action="view_employees"><HRCalendarPage /></PermissionProtectedRoute>} />
                     <Route path="/employees" element={<PermissionProtectedRoute action="view_employees"><EmployeeListPage /></PermissionProtectedRoute>} />
                     <Route path="/employees/create" element={<PermissionProtectedRoute action="add_employee"><AddEmployeePage /></PermissionProtectedRoute>} />
                     <Route path="/employees/edit/:id" element={<PermissionProtectedRoute action="view_employees"><EditEmployeePage /></PermissionProtectedRoute>} />
