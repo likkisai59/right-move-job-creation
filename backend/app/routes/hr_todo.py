@@ -1,0 +1,96 @@
+from fastapi import APIRouter, Depends, Query
+from fastapi.responses import JSONResponse
+from sqlalchemy.orm import Session
+from pydantic import BaseModel, Field
+from typing import Optional
+from datetime import date
+
+from app.core.database import get_db
+from app.core.security import require_roles
+from app.models.hr_todo import HRTodoTask
+from app.utils.response import success_response, error_response
+
+router = APIRouter(prefix="/api/hr-todos", tags=["HR To-Do List"])
+
+
+class TodoTaskPayload(BaseModel):
+    due_date: date
+    task: str = Field(..., min_length=1, max_length=500)
+    owner: str = Field(..., min_length=1, max_length=255)
+    status: str = Field(default="Pending", pattern="^(Pending|In Progress|Completed|Overdue)$")
+    comments: Optional[str] = None
+
+
+def serialize_todo(t: HRTodoTask) -> dict:
+    return {
+        "id": t.id,
+        "due_date": str(t.due_date),
+        "task": t.task,
+        "owner": t.owner,
+        "status": t.status,
+        "comments": t.comments or "",
+    }
+
+
+@router.get("")
+def list_todos(
+    year: Optional[int] = Query(None, ge=2000, le=2100),
+    month: Optional[int] = Query(None, ge=1, le=12),
+    status: Optional[str] = Query(None),
+    owner: Optional[str] = Query(None),
+    db: Session = Depends(get_db),
+):
+    query = db.query(HRTodoTask)
+
+    if year and month:
+        start_date = date(year, month, 1)
+        end_date = date(year + 1, 1, 1) if month == 12 else date(year, month + 1, 1)
+        query = query.filter(HRTodoTask.due_date >= start_date, HRTodoTask.due_date < end_date)
+    if status and status != "ALL":
+        query = query.filter(HRTodoTask.status == status)
+    if owner and owner != "ALL":
+        query = query.filter(HRTodoTask.owner == owner)
+
+    tasks = query.order_by(HRTodoTask.due_date.asc(), HRTodoTask.id.desc()).all()
+    return JSONResponse(status_code=200, content=success_response("Tasks fetched", [serialize_todo(t) for t in tasks]))
+
+
+@router.post("", dependencies=[Depends(require_roles(["super_admin", "hr", "admin_admin"]))])
+def create_todo(payload: TodoTaskPayload, db: Session = Depends(get_db)):
+    t = HRTodoTask(
+        due_date=payload.due_date,
+        task=payload.task.strip(),
+        owner=payload.owner.strip(),
+        status=payload.status,
+        comments=payload.comments,
+    )
+    db.add(t)
+    db.commit()
+    db.refresh(t)
+    return JSONResponse(status_code=201, content=success_response("Task created", serialize_todo(t)))
+
+
+@router.put("/{task_id}", dependencies=[Depends(require_roles(["super_admin", "hr", "admin_admin"]))])
+def update_todo(task_id: int, payload: TodoTaskPayload, db: Session = Depends(get_db)):
+    t = db.query(HRTodoTask).filter(HRTodoTask.id == task_id).first()
+    if not t:
+        return JSONResponse(status_code=404, content=error_response("Task not found"))
+
+    t.due_date = payload.due_date
+    t.task = payload.task.strip()
+    t.owner = payload.owner.strip()
+    t.status = payload.status
+    t.comments = payload.comments
+    db.commit()
+    db.refresh(t)
+    return JSONResponse(status_code=200, content=success_response("Task updated", serialize_todo(t)))
+
+
+@router.delete("/{task_id}", dependencies=[Depends(require_roles(["super_admin", "hr", "admin_admin"]))])
+def delete_todo(task_id: int, db: Session = Depends(get_db)):
+    t = db.query(HRTodoTask).filter(HRTodoTask.id == task_id).first()
+    if not t:
+        return JSONResponse(status_code=404, content=error_response("Task not found"))
+    db.delete(t)
+    db.commit()
+    return JSONResponse(status_code=200, content=success_response("Task deleted"))

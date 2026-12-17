@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { UserPlus, UserX, Search, Filter, Download } from 'lucide-react';
+import { UserPlus, UserX, Search, Filter, Download, ArrowLeft } from 'lucide-react';
 import PageContainer from '../../components/layout/PageContainer';
 import Button from '../../components/common/Button';
 import SortBy from '../../components/common/SortBy';
@@ -133,6 +133,13 @@ const EmployeeListPage = () => {
       subtitle={`${employees.length} employee${employees.length !== 1 ? 's' : ''} in the system`}
       actions={
         <div className="flex items-center gap-3">
+          <Button
+            variant="secondary"
+            onClick={() => navigate('/hr-central')}
+            icon={ArrowLeft}
+          >
+            Back
+          </Button>
           <Button
             variant="secondary"
             onClick={handleExport}

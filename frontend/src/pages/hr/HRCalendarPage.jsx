@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
 import {
   Calendar as CalendarIcon,
   ChevronLeft,
@@ -10,6 +11,7 @@ import {
   Gift,
   Star,
   Plane,
+  ArrowLeft,
 } from 'lucide-react';
 import PageContainer from '../../components/layout/PageContainer';
 import Button from '../../components/common/Button';
@@ -38,6 +40,7 @@ const EVENT_TYPE_META = {
 };
 
 const HRCalendarPage = () => {
+  const navigate = useNavigate();
   const now = new Date();
   const [year, setYear] = useState(now.getFullYear());
   const [month, setMonth] = useState(now.getMonth() + 1); // 1..12
@@ -184,11 +187,16 @@ const HRCalendarPage = () => {
               </p>
             </div>
           </div>
-          {canManage && (
-            <Button icon={Plus} onClick={() => openAddModal()}>
-              Add Event
+          <div className="flex items-center gap-3">
+            <Button variant="secondary" icon={ArrowLeft} onClick={() => navigate('/hr-central')}>
+              Back
             </Button>
-          )}
+            {canManage && (
+              <Button icon={Plus} onClick={() => openAddModal()}>
+                Add Event
+              </Button>
+            )}
+          </div>
         </div>
 
         {/* Controls Bar */}

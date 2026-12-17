@@ -28,8 +28,8 @@ const HRCentralPage = () => {
       description: 'View your pending tasks',
       icon: ClipboardList,
       iconBg: 'bg-blue-50 text-blue-600',
-      path: null,
-      badge: 'Coming Soon',
+      path: '/hr-central/todo',
+      badge: null,
     },
     {
       title: 'HR Metrics & Analysis',
