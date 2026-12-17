@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { UserPlus, UserX, Search, Filter, Download, ArrowLeft } from 'lucide-react';
+import { UserPlus, UserX, Search, Filter, Download, ArrowLeft, Users, UserCheck } from 'lucide-react';
 import PageContainer from '../../components/layout/PageContainer';
 import Button from '../../components/common/Button';
 import SortBy from '../../components/common/SortBy';
@@ -23,6 +23,8 @@ const EmployeeListPage = () => {
   const [filters, setFilters] = useState({
     search: '',
     status: 'ALL',
+    workLocation: 'ALL',
+    reportingManager: 'ALL',
     designation: 'ALL',
     bloodGroup: 'ALL',
     minPackage: '',
@@ -123,9 +125,26 @@ const EmployeeListPage = () => {
     }
   };
 
-  const handleFilterChange = (key, value) => {
-    setFilters(prev => ({ ...prev, [key]: value }));
+  const handleFilterChange = (keyOrObj, value) => {
+    if (keyOrObj && typeof keyOrObj === 'object') {
+      setFilters(keyOrObj);
+    } else {
+      setFilters(prev => ({ ...prev, [keyOrObj]: value }));
+    }
   };
+
+  const totalCount = employees.length;
+  const activeCount = employees.filter(e => e.status === 'Active').length;
+  const inactiveCount = employees.filter(e => e.status === 'Inactive').length;
+
+  const uniqueLocations = Array.from(new Set(employees.map(e => e.work_location).filter(Boolean)));
+  const uniqueManagers = Array.from(new Set(employees.map(e => e.reportingTo || e.reporting_to).filter(Boolean)));
+
+  const filteredEmployees = employees.filter(emp => {
+    if (filters.workLocation !== 'ALL' && (emp.work_location || '') !== filters.workLocation) return false;
+    if (filters.reportingManager !== 'ALL' && (emp.reportingTo || emp.reporting_to || '') !== filters.reportingManager) return false;
+    return true;
+  });
 
   return (
     <PageContainer
@@ -166,14 +185,47 @@ const EmployeeListPage = () => {
       }
     >
       <div className="flex flex-col gap-6">
+        {/* Quick Stats */}
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div className="bg-white rounded-xl border border-gray-200 p-4 flex items-center gap-4">
+            <div className="w-11 h-11 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center shrink-0">
+              <Users size={22} />
+            </div>
+            <div>
+              <p className="text-xs font-medium text-slate-500">Total Employees</p>
+              <p className="text-2xl font-bold text-slate-900">{totalCount}</p>
+            </div>
+          </div>
+          <div className="bg-white rounded-xl border border-gray-200 p-4 flex items-center gap-4">
+            <div className="w-11 h-11 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
+              <UserCheck size={22} />
+            </div>
+            <div>
+              <p className="text-xs font-medium text-slate-500">Active</p>
+              <p className="text-2xl font-bold text-emerald-700">{activeCount}</p>
+            </div>
+          </div>
+          <div className="bg-white rounded-xl border border-gray-200 p-4 flex items-center gap-4">
+            <div className="w-11 h-11 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center shrink-0">
+              <UserX size={22} />
+            </div>
+            <div>
+              <p className="text-xs font-medium text-slate-500">Inactive</p>
+              <p className="text-2xl font-bold text-rose-700">{inactiveCount}</p>
+            </div>
+          </div>
+        </div>
+
         <EmployeeTable
-          employees={employees}
+          employees={filteredEmployees}
           loading={loading}
           onEdit={handleEdit}
           onDelete={null}
           filters={filters}
           onFilterChange={handleFilterChange}
           designations={designations}
+          locations={uniqueLocations}
+          managers={uniqueManagers}
         />
       </div>
 

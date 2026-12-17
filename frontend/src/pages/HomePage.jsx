@@ -118,7 +118,7 @@ const HomePage = () => {
       icon: ShieldCheck,
       iconBg: 'bg-purple-50 text-purple-600',
       ctaColor: 'text-purple-600',
-      path: '/hr-central',
+      path: '/hr-policies',
     },
     {
       title: 'About Company',
@@ -127,7 +127,7 @@ const HomePage = () => {
       icon: Info,
       iconBg: 'bg-amber-50 text-amber-600',
       ctaColor: 'text-amber-600',
-      path: '/hr-central',
+      path: '/about-company',
     },
   ];
 

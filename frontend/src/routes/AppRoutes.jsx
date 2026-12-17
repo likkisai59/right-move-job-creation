@@ -19,6 +19,9 @@ import EmployeeListPage from '../pages/employees/EmployeeListPage';
 import HRCentralPage from '../pages/hr/HRCentralPage';
 import HRCalendarPage from '../pages/hr/HRCalendarPage';
 import HRTodoListPage from '../pages/hr/HRTodoListPage';
+import HRMetricsPage from '../pages/hr/HRMetricsPage';
+import HRPoliciesPage from '../pages/hr/HRPoliciesPage';
+import AboutCompanyPage from '../pages/hr/AboutCompanyPage';
 import AddEmployeePage from '../pages/employees/AddEmployeePage';
 import EditEmployeePage from '../pages/employees/EditEmployeePage';
 import HROnboardingChecklistPage from '../pages/employees/HROnboardingChecklistPage';
@@ -153,6 +156,8 @@ const AppRoutes = () => {
                   <Routes>
                     <Route path="/" element={<Navigate to="/home" replace />} />
                     <Route path="/home" element={<HomePage />} />
+                    <Route path="/hr-policies" element={<HRPoliciesPage />} />
+                    <Route path="/about-company" element={<AboutCompanyPage />} />
                     <Route path="/dashboard" element={<Dashboard />} />
 
                     {/* Jobs */}
@@ -180,6 +185,7 @@ const AppRoutes = () => {
                     <Route path="/hr-central" element={<PermissionProtectedRoute action="view_employees"><HRCentralPage /></PermissionProtectedRoute>} />
                     <Route path="/hr-central/calendar" element={<PermissionProtectedRoute action="view_employees"><HRCalendarPage /></PermissionProtectedRoute>} />
                     <Route path="/hr-central/todo" element={<PermissionProtectedRoute action="view_employees"><HRTodoListPage /></PermissionProtectedRoute>} />
+                    <Route path="/hr-central/metrics" element={<PermissionProtectedRoute action="view_employees"><HRMetricsPage /></PermissionProtectedRoute>} />
                     <Route path="/employees" element={<PermissionProtectedRoute action="view_employees"><EmployeeListPage /></PermissionProtectedRoute>} />
                     <Route path="/employees/create" element={<PermissionProtectedRoute action="add_employee"><AddEmployeePage /></PermissionProtectedRoute>} />
                     <Route path="/employees/edit/:id" element={<PermissionProtectedRoute action="view_employees"><EditEmployeePage /></PermissionProtectedRoute>} />

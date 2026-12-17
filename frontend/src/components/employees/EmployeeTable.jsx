@@ -7,7 +7,7 @@ import Button from '../common/Button';
 import { formatDate } from '../../utils/formatters';
 import { checkPermission } from '../../api/authApi';
 
-const EmployeeTable = ({ employees = [], loading = false, onEdit, onDelete, filters, onFilterChange, designations = [] }) => {
+const EmployeeTable = ({ employees = [], loading = false, onEdit, onDelete, filters, onFilterChange, designations = [], locations = [], managers = [] }) => {
   const navigate = useNavigate();
 
   const userStr = localStorage.getItem('user');
@@ -17,10 +17,7 @@ const EmployeeTable = ({ employees = [], loading = false, onEdit, onDelete, filt
   const baseColumns = [
     {
       key: 'employeeId',
-      header: 'EMPID',
-      filterKey: 'employeeId',
-      filterType: 'text',
-      filterPlaceholder: 'Search ID...',
+      header: 'Employee ID',
       render: (val) => (
         <span className="font-mono text-xs text-blue-700 font-semibold bg-blue-50 px-2 py-1 rounded border border-blue-100">
           {val}
@@ -30,128 +27,90 @@ const EmployeeTable = ({ employees = [], loading = false, onEdit, onDelete, filt
     {
       key: 'firstName',
       header: 'First Name',
-      filterKey: 'search',
-      filterType: 'text',
-      filterPlaceholder: 'Search name, ID...',
       render: (val) => <span className="font-medium text-gray-900">{val || '—'}</span>,
     },
     {
       key: 'lastName',
       header: 'Last Name',
-      filterKey: 'lastName',
-      filterType: 'text',
-      filterPlaceholder: 'Search...',
       render: (val) => <span className="font-medium text-gray-900">{val || '—'}</span>,
     },
     {
-      key: 'contactNumberOffice',
-      header: 'Contact (Office)',
-      filterKey: 'contact',
-      filterType: 'text',
-      filterPlaceholder: 'Search...',
-      render: (val) => <span className="text-gray-600 text-sm">{val || '—'}</span>,
+      key: 'personal_mobile',
+      header: 'Personal Contact',
+      render: (val, row) => <span className="text-gray-600 text-sm">{val || row.contactNumber || '—'}</span>,
     },
     {
-      key: 'designation',
-      header: 'Designation',
-      filterKey: 'designation',
-      filterType: 'select',
-      filterOptions: [{ value: 'ALL', label: 'All Designations' }, ...designations.map(d => ({ value: d.name, label: d.name }))],
-      render: (val) => (
-        <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-gray-100 text-gray-700">
-          {val || '—'}
-        </span>
-      ),
+      key: 'contactNumberOffice',
+      header: 'Office Contact',
+      render: (val, row) => <span className="text-gray-600 text-sm">{val || row.contact_number_office || '—'}</span>,
+    },
+    {
+      key: 'email',
+      header: 'Office Email ID',
+      render: (val) => <span className="text-gray-600 text-sm">{val || '—'}</span>,
     },
     {
       key: 'reportingTo',
       header: 'Reporting Manager',
-      filterKey: 'reportingTo',
-      filterType: 'text',
-      filterPlaceholder: 'Search...',
+      filterKey: 'reportingManager',
+      filterType: 'select',
+      filterOptions: [{ value: 'ALL', label: 'All' }, ...managers.map((m) => ({ value: m, label: m }))],
+      render: (val, row) => <span className="text-gray-700 text-sm">{val || row.reporting_to || '—'}</span>,
+    },
+    {
+      key: 'work_location',
+      header: 'Work Location',
+      filterKey: 'workLocation',
+      filterType: 'select',
+      filterOptions: [{ value: 'ALL', label: 'All' }, ...locations.map((l) => ({ value: l, label: l }))],
       render: (val) => <span className="text-gray-600 text-sm">{val || '—'}</span>,
     },
     {
       key: 'dateOfJoining',
-      header: 'Joining Date',
-      filterKey: 'joiningDate',
-      filterType: 'date',
-      render: (val) => <span className="text-gray-600 text-sm">{formatDate(val)}</span>,
+      header: 'Date of Joining',
+      render: (val) => <span className="text-gray-600 text-sm whitespace-nowrap">{val ? formatDate(val) : '—'}</span>,
     },
     {
-      key: 'ctc',
-      header: 'CTC(LPA)',
-      render: (val) => <span className="text-gray-600 text-sm">{val ? `₹${val.toLocaleString()}` : '—'}</span>,
-    },
-    {
-      key: 'compliance',
-      header: 'Compliance',
-      render: (val) => {
-        if (!val || val === 'None') {
-          return <span className="text-gray-400 text-sm">None</span>;
-        }
-        return (
-          <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-semibold bg-indigo-50 text-indigo-700 border border-indigo-100">
-            {val}
-          </span>
-        );
-      },
-    },
-    {
-      key: 'hrStatus',
+      key: 'profileStatusHr',
       header: 'HR Status',
-      render: (_, row) => {
-        const val = row.profileStatusHr || 'Draft';
-        const pct = row.completionPercentageHr || 0;
-        let colors = 'bg-gray-100 text-gray-600 border border-gray-200';
-        if (val === 'In Progress') colors = 'bg-amber-50 text-amber-600 border border-amber-200';
-        else if (val === 'Completed') colors = 'bg-emerald-50 text-emerald-600 border border-emerald-200';
-
-        return (
-          <div className="flex flex-col gap-1.5 w-28">
-            <span className={`inline-flex items-center justify-center px-2 py-0.5 rounded text-xs font-bold ${colors} w-fit`}>
-              {val}
-            </span>
-            <div className="flex items-center gap-2">
-              <div className="h-1.5 flex-1 bg-gray-100 rounded-full overflow-hidden">
-                <div
-                  className={`h-full rounded-full transition-all ${pct === 100 ? 'bg-emerald-500' : pct > 0 ? 'bg-amber-500' : 'bg-gray-300'}`}
-                  style={{ width: `${pct}%` }}
-                />
-              </div>
-              <span className="text-[10px] font-semibold text-gray-500">{pct}%</span>
-            </div>
-          </div>
-        );
-      },
+      render: (val) => (
+        <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold ${
+          val === 'Completed' ? 'bg-emerald-50 text-emerald-700' :
+          val === 'In Progress' ? 'bg-amber-50 text-amber-700' : 'bg-gray-100 text-gray-600'
+        }`}>
+          {val || 'Draft'}
+        </span>
+      ),
     },
     {
-      key: 'adminStatus',
+      key: 'profileStatusAdmin',
       header: 'Admin Status',
-      render: (_, row) => {
-        const val = row.profileStatusAdmin || 'Draft';
-        const pct = row.completionPercentageAdmin || 0;
-        let colors = 'bg-gray-100 text-gray-600 border border-gray-200';
-        if (val === 'In Progress') colors = 'bg-amber-50 text-amber-600 border border-amber-200';
-        else if (val === 'Completed') colors = 'bg-emerald-50 text-emerald-600 border border-emerald-200';
-
-        return (
-          <div className="flex flex-col gap-1.5 w-28">
-            <span className={`inline-flex items-center justify-center px-2 py-0.5 rounded text-xs font-bold ${colors} w-fit`}>
-              {val}
-            </span>
-            <div className="flex items-center gap-2">
-              <div className="h-1.5 flex-1 bg-gray-100 rounded-full overflow-hidden">
-                <div
-                  className={`h-full rounded-full transition-all ${pct === 100 ? 'bg-emerald-500' : pct > 0 ? 'bg-amber-500' : 'bg-gray-300'}`}
-                  style={{ width: `${pct}%` }}
-                />
-              </div>
-              <span className="text-[10px] font-semibold text-gray-500">{pct}%</span>
-            </div>
-          </div>
-        );
-      },
+      render: (val) => (
+        <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold ${
+          val === 'Completed' ? 'bg-emerald-50 text-emerald-700' :
+          val === 'In Progress' ? 'bg-amber-50 text-amber-700' : 'bg-gray-100 text-gray-600'
+        }`}>
+          {val || 'Draft'}
+        </span>
+      ),
+    },
+    {
+      key: 'status',
+      header: 'Status',
+      filterKey: 'status',
+      filterType: 'select',
+      filterOptions: [
+        { value: 'ALL', label: 'All' },
+        { value: 'Active', label: 'Active' },
+        { value: 'Inactive', label: 'Inactive' },
+      ],
+      render: (val) => (
+        <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold ${
+          val === 'Active' ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-rose-50 text-rose-700 border border-rose-200'
+        }`}>
+          {val || 'Active'}
+        </span>
+      ),
     },
   ];
   
@@ -223,23 +182,6 @@ const EmployeeTable = ({ employees = [], loading = false, onEdit, onDelete, filt
       },
     });
   }
-
-  columns.push({
-    key: 'status',
-    header: 'Status',
-    filterKey: 'status',
-    filterType: 'select',
-    filterOptions: [{ value: 'ALL', label: 'All Statuses' }, { value: 'Active', label: 'Active' }, { value: 'Inactive', label: 'Inactive' }, { value: 'On Leave', label: 'On Leave' }],
-    render: (_, row) => (
-      <span className={`text-xs font-medium px-2 py-1 rounded whitespace-nowrap ${
-        row.status === 'Active' 
-          ? 'bg-emerald-50 text-emerald-700' 
-          : 'bg-red-50 text-red-700'
-      }`}>
-        {row.status || 'Active'}
-      </span>
-    ),
-  });
 
   columns.push(actionColumn);
 

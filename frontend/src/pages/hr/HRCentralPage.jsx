@@ -36,8 +36,8 @@ const HRCentralPage = () => {
       description: 'Get insights on HR data and reports',
       icon: BarChart3,
       iconBg: 'bg-indigo-50 text-indigo-600',
-      path: null,
-      badge: 'Coming Soon',
+      path: '/hr-central/metrics',
+      badge: null,
     },
   ];
 
