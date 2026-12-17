@@ -1025,262 +1025,91 @@ value={field.value}
 
       {step === 2 && (
         <div className="animate-slide-up">
+          {/* 2. Previous Employment Details */}
+          <div className="flex items-center justify-between border-b border-gray-100 pb-2.5 mb-5">
+            <h3 className="text-xs font-bold text-gray-500 uppercase tracking-widest">
+              Previous Employment Details
+            </h3>
+            <label className="flex items-center gap-2 text-sm font-medium text-slate-700 cursor-pointer">
+              <input
+                type="checkbox"
+                disabled={isHrDisabled}
+                checked={Boolean(watch('is_previous_employment_applicable'))}
+                onChange={(e) => setValue('is_previous_employment_applicable', e.target.checked)}
+                className="rounded border-gray-300 text-blue-600"
+              />
+              Applicable
+            </label>
+          </div>
+          {watch('is_previous_employment_applicable') && (
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-5 mb-8">
+              <Input label="Previous DOJ" type="date" disabled={isHrDisabled} {...register('prev_doj')} />
+              <Input label="Previous LWD" type="date" disabled={isHrDisabled} {...register('prev_lwd')} />
+              <Input label="Last Salary" type="number" placeholder="e.g. 45000" disabled={isHrDisabled} {...register('last_salary')} />
+              <Input label="Last Company Name" placeholder="Enter company name" disabled={isHrDisabled} {...register('lastCompanyName')} />
+              <div className="flex flex-col gap-1.5">
+                <label className="text-sm font-medium text-gray-700">Salary Slips (Last 3 Months)</label>
+                <input type="file" disabled={isHrDisabled} onChange={(e) => handleFileUpload(e, 'salarySlipsUrl')} className="text-xs text-gray-600 border border-gray-300 rounded-lg p-1.5" />
+              </div>
+              <div className="flex flex-col gap-1.5">
+                <label className="text-sm font-medium text-gray-700">Offer Letter Upload</label>
+                <input type="file" disabled={isHrDisabled} onChange={(e) => handleFileUpload(e, 'offerLetterUrl')} className="text-xs text-gray-600 border border-gray-300 rounded-lg p-1.5" />
+              </div>
+              <div className="flex flex-col gap-1.5">
+                <label className="text-sm font-medium text-gray-700">Experience / Internship Letter Upload</label>
+                <input type="file" disabled={isHrDisabled} onChange={(e) => handleFileUpload(e, 'experience_letter_url')} className="text-xs text-gray-600 border border-gray-300 rounded-lg p-1.5" />
+              </div>
+            </div>
+          )}
+
+          {/* 3. Employment Details */}
           <SectionTitle>Employment Details</SectionTitle>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-5 mb-8">
-            <Input
-              label="Annual Package (LPA)"
-              type="number"
-              step="0.01"
-              placeholder="e.g. 12"
-              {...register('package')}
-              disabled={isHrDisabled}
-            />
-
-            <Input
-              label="Date of Joining"
-              type="date"
-              required
-              min="1990-01-01"
-              max="2035-12-31"
-              error={errors.dateOfJoining?.message}
-              {...register('dateOfJoining', {
-                required: 'Date of joining is required',
-                validate: (val) => {
-                  if (!val) return 'Date of joining is required';
-                  const date = new Date(val);
-                  const year = date.getFullYear();
-                  if (isNaN(date.getTime()) || year < 1990 || year > 2035) {
-                    return 'Please enter a valid Date of Joining';
-                  }
-                  return true;
-                }
-              })}
-              disabled={isHrDisabled}
-            />
-
+            <Input label="Date of Joining (DOJ)" type="date" disabled={isHrDisabled} {...register('dateOfJoining')} />
+            <Select label="Work Mode" options={workModes} disabled={isHrDisabled} {...register('workMode')} />
+            <Input label="Location (City)" placeholder="e.g. Hyderabad" disabled={isHrDisabled} {...register('work_location')} />
+            <Select label="Designation" options={designations} disabled={isHrDisabled} {...register('designation')} />
             <Select
-              label="Status"
-              options={EMPLOYEE_STATUS_OPTIONS}
-              {...register('status')}
+              label="Type of Employment"
+              options={[
+                { value: 'Full-time', label: 'Full-time' },
+                { value: 'Contractual', label: 'Contractual' },
+              ]}
               disabled={isHrDisabled}
-            />
-
-            {currentStatus === 'Inactive' && (
-              <>
-                <div className="animate-slide-up">
-                  <Input
-                    label="Last Working Date"
-                    type="date"
-                    required={currentStatus === 'Inactive'}
-                    error={errors.lastWorkingDate?.message}
-                    {...register('lastWorkingDate', {
-                      required: currentStatus === 'Inactive' ? 'Last working date is required for inactive employees' : false
-                    })}
-                    disabled={isHrDisabled}
-                  />
-                </div>
-                <div className="animate-slide-up">
-                  <Select
-                    label="Exit Type"
-                    options={EMPLOYEE_EXIT_TYPES}
-                    required={currentStatus === 'Inactive'}
-                    error={errors.exitType?.message}
-                    {...register('exitType', {
-                      required: currentStatus === 'Inactive' ? 'Exit type is required for inactive employees' : false
-                    })}
-                    disabled={isHrDisabled}
-                  />
-                </div>
-              </>
-            )}
-
-            <Input
-              label="Last Company Name"
-              placeholder="Enter last company name"
-              error={errors.lastCompanyName?.message}
-              {...register('lastCompanyName', {
-                pattern: { value: /^(?!\d+$)[A-Za-z0-9\s&.,'-]+$/, message: 'Company name cannot be purely numeric' }
-              })}
-              disabled={isHrDisabled}
-            />
-
-            <Controller
-              name="resumeUrl"
-              control={control}
-              render={({ field }) => (
-                <FormFileUpload
-                  label="Resume"
-value={field.value}
-                  onChange={field.onChange}
-                  error={errors.resumeUrl?.message}
-                  disabled={isHrDisabled}
-                />
-              )}
-            />
-
-            <Controller
-              name="salarySlipsUrl"
-              control={control}
-              render={({ field }) => (
-                <FormFileUpload
-                  label="Salary Slips - Last three"
-                  value={field.value}
-                  onChange={field.onChange}
-                  error={errors.salarySlipsUrl?.message}
-                  disabled={isHrDisabled}
-                />
-              )}
-            />
-
-            <Controller
-              name="offerLetterUrl"
-              control={control}
-              render={({ field }) => (
-                <FormFileUpload
-                  label="Last Employment Offer Letter"
-                  value={field.value}
-                  onChange={field.onChange}
-                  error={errors.offerLetterUrl?.message}
-                  disabled={isHrDisabled}
-                />
-              )}
+              {...register('employment_type')}
             />
           </div>
 
+          {/* 4. Finance and Accounts */}
+          {!(systemRole === 'admin_user' || systemRole === 'admin_admin') && (
+            <>
+              <SectionTitle>Finance and Accounts</SectionTitle>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-5 mb-8">
+                <Input label="IFSC Code" placeholder="e.g. SBIN0001234" disabled={isHrDisabled} {...register('bankIfscCode')} />
+                <Input label="Account Number" placeholder="Enter account number" disabled={isHrDisabled} {...register('bankAccountNumber')} />
+                <Input label="Account Holder Name" placeholder="Name as per bank" disabled={isHrDisabled} {...register('account_holder_name')} />
+                <Input label="Bank Name" placeholder="e.g. State Bank of India" disabled={isHrDisabled} {...register('bankName')} />
+                <Input label="Bank Branch" placeholder="e.g. Madhapur" disabled={isHrDisabled} {...register('bank_branch')} />
+                <div className="flex flex-col gap-1.5">
+                  <label className="text-sm font-medium text-gray-700">Passbook / Cancelled Cheque Upload</label>
+                  <input type="file" disabled={isHrDisabled} onChange={(e) => handleFileUpload(e, 'passbook_or_cheque_url')} className="text-xs text-gray-600 border border-gray-300 rounded-lg p-1.5" />
+                </div>
+                <Input label="Basic Salary" type="number" placeholder="e.g. 30000" disabled={isHrDisabled} {...register('basic_salary')} />
+                <Select label="Compliance" options={EMPLOYEE_COMPLIANCE_OPTIONS} disabled={isHrDisabled} {...register('compliance')} />
+              </div>
+            </>
+          )}
+
+          {/* 5. Reporting Details */}
           <SectionTitle>Reporting Details</SectionTitle>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-5 mb-8">
-            <Controller
-              name="designation"
-              control={control}
-              render={({ field }) => (
-                <SearchableSelect
-                  label="Designation"
-                  options={designations}
-              error={errors.designation?.message}
-                  value={field.value}
-                  onChange={field.onChange}
-
-                  showSearch={false}
-                  maxHeight={200}
-                  disabled={isHrDisabled}
-                />
-              )}
-            />
-
-            <Select
-              label="Assigned Business Unit"
-              options={businessUnits}
-              error={errors.assignedBusinessUnit?.message}
-              {...register('assignedBusinessUnit')}
-              disabled={isHrDisabled}
-            />
-
-            <Select
-              label="Reporting Designation"
-
-              options={[
-                { value: 'leader', label: 'Leader' },
-                { value: 'admin_user', label: 'Admin user' },
-                { value: 'admin_admin', label: 'Admin Admin' },
-                { value: 'super_admin', label: 'Super Admin' }
-              ]}
-              error={errors.reportingDesignation?.message}
-              {...register('reportingDesignation')}
-              disabled={isHrDisabled}
-            />
-
-            {selectedReportingDesignation && (
-              <Select
-                label="Reporting To (Manager)"
-                placeholder={
-                  reportingManagerOptions.length > 0
-                    ? "Select"
-                    : "No active employees with this designation — skip or add later"
-                }
-                options={reportingManagerOptions}
-                error={errors.reportingTo?.message}
-                {...register('reportingTo')}
-                disabled={isHrDisabled || reportingManagerOptions.length === 0}
-              />
-            )}
-
-            <Select
-              label="Work Mode"
-              options={workModes}
-              error={errors.workMode?.message}
-              {...register('workMode')}
-              disabled={isHrDisabled}
-            />
-
-            <Input
-              label="CTC"
-              type="number"
-              step="0.01"
-              placeholder="Enter CTC"
-              error={errors.ctc?.message}
-              {...register('ctc')}
-              disabled={isHrDisabled}
-            />
-
-            <Select
-              label="Compliance"
-              options={EMPLOYEE_COMPLIANCE_OPTIONS}
-              error={errors.compliance?.message}
-              {...register('compliance')}
-              disabled={isHrDisabled}
-            />
-          </div>
-
-          <SectionTitle>Bank Details</SectionTitle>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-5 mb-8">
-            <Input
-              label="Bank Name"
-              placeholder="Enter bank name"
-              error={errors.bankName?.message}
-              onKeyDown={(e) => { if (/[0-9]/.test(e.key)) e.preventDefault(); }}
-              {...register('bankName', {
-
-                pattern: { value: /^[A-Za-z\s.-]+$/, message: 'Only alphabetic characters allowed' }
-              })}
-              disabled={isHrDisabled}
-            />
-
-            <Input
-              label="Bank Account Number"
-              placeholder="Enter bank account number (9-18 digits)"
-              inputMode="numeric"
-              maxLength={18}
-              error={errors.bankAccountNumber?.message}
-              onKeyDown={(e) => { if (!/[0-9]/.test(e.key) && !['Backspace', 'Delete', 'Tab', 'ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(e.key)) e.preventDefault(); }}
-              onPaste={(e) => { const paste = e.clipboardData.getData('text'); if (!/^\d+$/.test(paste)) e.preventDefault(); }}
-              {...register('bankAccountNumber', {
-
-                pattern: { value: /^\d{9,18}$/, message: 'Bank account number must be 9 to 18 digits' }
-              })}
-              disabled={isHrDisabled}
-            />
-
-            <Input
-              label="Bank IFSC Code"
-              placeholder="Enter bank IFSC code (e.g. SBIN0001234)"
-              maxLength={11}
-              error={errors.bankIfscCode?.message}
-              onKeyDown={(e) => { if (!/[A-Za-z0-9]/.test(e.key) && !['Backspace', 'Delete', 'Tab', 'ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(e.key)) e.preventDefault(); }}
-              onPaste={(e) => { const paste = e.clipboardData.getData('text'); if (!/^[A-Za-z0-9]+$/.test(paste)) e.preventDefault(); }}
-              {...register('bankIfscCode', {
-
-                pattern: {
-                  value: /^[A-Z]{4}0[A-Z0-9]{6}$/,
-                  message: 'Invalid IFSC code format (e.g. SBIN0001234)'
-                },
-                setValueAs: (v) => v ? v.toUpperCase() : v
-              })}
-              onInput={(e) => { e.target.value = e.target.value.toUpperCase(); }}
-              disabled={isHrDisabled}
-            />
+            <Select label="Reporting To" options={reportingManagerOptions} disabled={isHrDisabled} {...register('reportingTo')} />
+            <Input label="Reporting Designation" placeholder="Enter reporting designation" disabled={isHrDisabled} {...register('reportingDesignation')} />
+            <Select label="Assigned Business Unit" options={businessUnits} disabled={isHrDisabled} {...register('assignedBusinessUnit')} />
           </div>
         </div>
       )}
+
 
       {step === 3 && (
         <div className="animate-slide-up">
