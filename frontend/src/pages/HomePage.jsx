@@ -109,7 +109,7 @@ const HomePage = () => {
       icon: Calendar,
       iconBg: 'bg-emerald-50 text-emerald-600',
       ctaColor: 'text-emerald-600',
-      path: '/attendance/leaves',
+      path: '/company-calendar',
     },
     {
       title: 'HR Policies & NDA',

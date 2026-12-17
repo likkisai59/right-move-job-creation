@@ -158,6 +158,7 @@ const AppRoutes = () => {
                     <Route path="/home" element={<HomePage />} />
                     <Route path="/hr-policies" element={<HRPoliciesPage />} />
                     <Route path="/about-company" element={<AboutCompanyPage />} />
+                    <Route path="/company-calendar" element={<HRCalendarPage readOnly />} />
                     <Route path="/dashboard" element={<Dashboard />} />
 
                     {/* Jobs */}

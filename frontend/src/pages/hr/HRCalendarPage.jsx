@@ -39,7 +39,7 @@ const EVENT_TYPE_META = {
   optional_leave: { label: 'Optional Leave', bg: 'bg-teal-50 text-teal-700 border-teal-200', icon: Plane },
 };
 
-const HRCalendarPage = () => {
+const HRCalendarPage = ({ readOnly = false }) => {
   const navigate = useNavigate();
   const now = new Date();
   const [year, setYear] = useState(now.getFullYear());
@@ -49,7 +49,7 @@ const HRCalendarPage = () => {
   const [loading, setLoading] = useState(true);
 
   const systemRole = getSystemRole();
-  const canManage = ['super_admin', 'hr', 'admin_admin'].includes(systemRole);
+  const canManage = !readOnly && ['super_admin', 'hr', 'admin_admin'].includes(systemRole);
 
   // Modal state
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -181,14 +181,20 @@ const HRCalendarPage = () => {
               <CalendarIcon size={28} />
             </div>
             <div>
-              <h1 className="text-2xl font-bold text-slate-900">HR Calendar</h1>
+              <h1 className="text-2xl font-bold text-slate-900">
+                {readOnly ? 'Company Calendar' : 'HR Calendar'}
+              </h1>
               <p className="text-sm text-slate-600 mt-0.5">
                 Track important dates, events and activities
               </p>
             </div>
           </div>
           <div className="flex items-center gap-3">
-            <Button variant="secondary" icon={ArrowLeft} onClick={() => navigate('/hr-central')}>
+            <Button
+              variant="secondary"
+              icon={ArrowLeft}
+              onClick={() => navigate(readOnly ? '/home' : '/hr-central')}
+            >
               Back
             </Button>
             {canManage && (
