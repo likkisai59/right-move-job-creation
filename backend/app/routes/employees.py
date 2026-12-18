@@ -1,8 +1,9 @@
-from fastapi import APIRouter, Depends, Query, File, UploadFile
+from fastapi import APIRouter, Depends, Query, File, UploadFile, Header
 from fastapi.responses import JSONResponse
 from sqlalchemy.orm import Session
 from sqlalchemy.exc import IntegrityError
 from typing import Optional
+from pydantic import BaseModel as PydanticBaseModel
 import traceback
 import os
 import shutil
@@ -105,6 +106,19 @@ def serialize_employee(emp: Employee) -> dict:
         "id_card_admitted": emp.id_card_admitted,
         "insurance_policy_admitted": emp.insurance_policy_admitted,
 
+        # Admin Central — ADD ADMIN DETAILS (4.1)
+        "outlook_mail_assigned": emp.outlook_mail_assigned,
+        "outlook_mail_id": emp.outlook_mail_id,
+        "gmail_configured": emp.gmail_configured,
+        "gmail_id": emp.gmail_id,
+        "sim_card_number": emp.sim_card_number,
+        "monitor_number": emp.monitor_number,
+        "keyboard_number": emp.keyboard_number,
+        "mouse_number": emp.mouse_number,
+        "laptop_number": emp.laptop_number,
+        "added_to_biometric": emp.added_to_biometric,
+        "added_to_whatsapp_groups": emp.added_to_whatsapp_groups,
+
         # HR Central fields
         "personal_email": emp.personal_email,
         "personal_mobile": emp.personal_mobile,
@@ -174,6 +188,13 @@ def create_employee(payload: EmployeeCreateRequest, db: Session = Depends(get_db
     """
     try:
         employee = employee_service.create_employee(db, payload)
+
+        # Doc 4.1: whenever HR adds an employee, Admin receives a notification
+        from app.services.notification_service import notify_admins
+        full_name = f"{employee.first_name or ''} {employee.last_name or ''}".strip()
+        notify_admins(db, f"New employee added: {full_name} ({employee.employee_id}). Admin details pending setup.", link="/admin-central/employee-data")
+        db.commit()
+
         return JSONResponse(
             status_code=201,
             content=success_response("Employee created successfully", {"id": employee.id, "employee_id": employee.employee_id})
@@ -399,10 +420,275 @@ def inactivate_employee(
 
         db.commit()
         db.refresh(emp)
+
+        # Doc 4.1: when an employee's status changes to Inactive (exit), notify Admin
+        # identifying the exited employee
+        from app.services.notification_service import notify_admins
+        full_name = f"{emp.first_name or ''} {emp.last_name or ''}".strip()
+        notify_admins(db, f"Employee exited: {full_name} ({emp.employee_id}). Admin exit checklist pending.", link="/admin-central/employee-data")
+        db.commit()
+
         return JSONResponse(
             status_code=200,
             content=success_response("Employee inactivated and exit details saved.", serialize_employee(emp))
         )
+    except Exception as exc:
+        db.rollback()
+        traceback.print_exc()
+        return JSONResponse(status_code=500, content=error_response(str(exc)))
+
+
+# ─────────────────────────────────────────────────────────────
+# PROFILE PHOTO (doc 1: account holder may edit their own picture)
+# ─────────────────────────────────────────────────────────────
+
+class PhotoUpdatePayload(PydanticBaseModel):
+    photo_url: Optional[str] = None
+
+
+@router.put("/{employee_id}/photo")
+def update_profile_photo(employee_id: int, payload: PhotoUpdatePayload, db: Session = Depends(get_db), authorization: Optional[str] = Header(None)):
+    """
+    PUT /api/employees/{id}/photo
+    Allows the account holder to update their own profile picture,
+    or Admin/HR to update any employee's picture.
+    """
+    from fastapi import HTTPException
+    from jose import jwt as jose_jwt, JWTError
+    from app.core.config import settings as app_settings
+
+    # Resolve current user identity from the JWT
+    current_emp = None
+    if authorization and authorization.replace("Bearer ", "").strip():
+        token = authorization.replace("Bearer ", "").strip()
+        if token.count(".") == 2:
+            try:
+                token_payload = jose_jwt.decode(token, app_settings.JWT_SECRET_KEY, algorithms=[app_settings.JWT_ALGORITHM])
+                sub = token_payload.get("sub")
+                if sub:
+                    current_emp = db.query(Employee).filter(
+                        (Employee.employee_id == sub) | (Employee.email == sub)
+                    ).first()
+            except (JWTError, Exception):
+                current_emp = None
+
+    role = None
+    try:
+        from app.core.security import get_current_user_system_role
+        role = get_current_user_system_role(authorization=authorization, db=db)
+    except Exception:
+        role = None
+
+    emp = db.query(Employee).filter(Employee.id == employee_id).first()
+    if not emp:
+        return JSONResponse(status_code=404, content=error_response("Employee not found"))
+
+    is_self = current_emp is not None and current_emp.id == emp.id
+    is_privileged = role in ("super_admin", "admin_admin", "admin_user", "hr", "account_user")
+
+    if not (is_self or is_privileged):
+        raise HTTPException(status_code=403, detail="You can only update your own profile picture.")
+
+    emp.photo_url = payload.photo_url
+    db.commit()
+    db.refresh(emp)
+    return JSONResponse(
+        status_code=200,
+        content=success_response("Profile picture updated", {"photo_url": emp.photo_url})
+    )
+
+
+# ─────────────────────────────────────────────────────────────
+# ADMIN CENTRAL 4.1 — ADD / EDIT ADMIN DETAILS
+# ─────────────────────────────────────────────────────────────
+
+class AdminDetailsPayload(PydanticBaseModel):
+    outlook_mail_assigned: Optional[str] = None      # Yes | No | NA
+    outlook_mail_id: Optional[str] = None
+    sim_card_assigned: Optional[str] = None          # Yes | No
+    sim_card_number: Optional[str] = None            # from in-store SIM inventory
+    gmail_configured: Optional[str] = None           # Yes | No | NA
+    gmail_id: Optional[str] = None
+    whatsapp_business_configured: Optional[str] = None  # Yes | No
+    system_assigned: Optional[str] = None            # Yes | No
+    monitor_number: Optional[str] = None             # entry or NA
+    keyboard_number: Optional[str] = None            # RM code from keyboard inventory
+    mouse_number: Optional[str] = None               # RM code from mouse inventory
+    laptop_number: Optional[str] = None              # RM code from system inventory
+    google_sheet_configured: Optional[str] = None    # Yes | No
+    linkedin_configured: Optional[str] = None        # Yes | No | NA
+    added_to_biometric: Optional[str] = None         # Yes | No | NA
+    added_to_whatsapp_groups: Optional[str] = None   # Yes | No | NA
+    insurance_policy_admitted: Optional[str] = None  # Yes | No | NA
+    id_card_admitted: Optional[str] = None           # Yes | No
+
+    class Config:
+        protected_namespaces = ()
+
+
+# Fields where a "No" keeps the employee's profile status "In Process"
+_ADMIN_ALLOCATION_FIELDS = [
+    "outlook_mail_assigned", "sim_card_assigned", "gmail_configured",
+    "whatsapp_business_configured", "system_assigned", "google_sheet_configured",
+    "linkedin_configured", "added_to_biometric", "added_to_whatsapp_groups",
+    "insurance_policy_admitted", "id_card_admitted",
+]
+
+
+@router.get("/{employee_id}/admin-details", dependencies=[Depends(require_roles(["hr", "admin_user", "admin_admin", "super_admin"]))])
+def get_admin_details(employee_id: int, db: Session = Depends(get_db)):
+    """
+    GET /api/employees/{id}/admin-details
+    HR has read-only access to admin details; Admin users can edit (handled by PUT roles).
+    """
+    emp = db.query(Employee).filter(Employee.id == employee_id).first()
+    if not emp:
+        return JSONResponse(status_code=404, content=error_response("Employee not found"))
+    data = {
+        "profile_status_admin": emp.profile_status_admin,
+        "completion_percentage_admin": emp.completion_percentage_admin,
+        "outlook_mail_assigned": emp.outlook_mail_assigned,
+        "outlook_mail_id": emp.outlook_mail_id,
+        "sim_card_assigned": emp.sim_card_assigned,
+        "sim_card_number": emp.sim_card_number,
+        "gmail_configured": emp.gmail_configured,
+        "gmail_id": emp.gmail_id,
+        "whatsapp_business_configured": emp.whatsapp_business_configured,
+        "system_assigned": emp.system_assigned,
+        "monitor_number": emp.monitor_number,
+        "keyboard_number": emp.keyboard_number,
+        "mouse_number": emp.mouse_number,
+        "laptop_number": emp.laptop_number,
+        "google_sheet_configured": emp.google_sheet_configured,
+        "linkedin_configured": emp.linkedin_configured,
+        "added_to_biometric": emp.added_to_biometric,
+        "added_to_whatsapp_groups": emp.added_to_whatsapp_groups,
+        "insurance_policy_admitted": emp.insurance_policy_admitted,
+        "id_card_admitted": emp.id_card_admitted,
+    }
+    return JSONResponse(status_code=200, content=success_response("Admin details fetched", data))
+
+
+@router.put("/{employee_id}/admin-details", dependencies=[Depends(require_roles(["admin_user", "admin_admin", "super_admin"]))])
+def update_admin_details(employee_id: int, payload: AdminDetailsPayload, db: Session = Depends(get_db)):
+    """
+    PUT /api/employees/{id}/admin-details
+    Only Admin roles may edit. If ANY applicable setup/allocation field is marked "No",
+    the employee's profile status remains "In Process".
+    """
+    try:
+        emp = db.query(Employee).filter(Employee.id == employee_id).first()
+        if not emp:
+            return JSONResponse(status_code=404, content=error_response("Employee not found"))
+
+        update_data = payload.model_dump(exclude_unset=True)
+        for field, value in update_data.items():
+            setattr(emp, field, (value.strip() if isinstance(value, str) else value))
+
+        # Profile status rule (doc 4.1): any "No" -> profile remains In Process
+        any_no = any(
+            (getattr(emp, f) or "").strip().lower() == "no"
+            for f in _ADMIN_ALLOCATION_FIELDS
+        )
+        if any_no:
+            emp.profile_status_admin = "In Progress"
+            emp.profile_status = "In Progress"
+            emp.completion_percentage_admin = 70
+        else:
+            emp.profile_status_admin = "Completed"
+            emp.completion_percentage_admin = 100
+            # overall profile completes only if HR side is done too
+            if emp.profile_status_hr == "Completed":
+                emp.profile_status = "Completed"
+                emp.completion_percentage = 100
+
+        db.commit()
+        db.refresh(emp)
+        return JSONResponse(
+            status_code=200,
+            content=success_response(
+                "Admin details saved. Profile status: " + ("In Process (some allocations marked No)" if any_no else "Completed"),
+                {
+                    "profile_status_admin": emp.profile_status_admin,
+                    "completion_percentage_admin": emp.completion_percentage_admin,
+                    "profile_status": emp.profile_status,
+                },
+            )
+        )
+    except Exception as exc:
+        db.rollback()
+        traceback.print_exc()
+        return JSONResponse(status_code=500, content=error_response(str(exc)))
+
+
+# ─────────────────────────────────────────────────────────────
+# ADMIN CENTRAL 4.2 — ADMIN EMPLOYEE EXIT CHECKLIST
+# ─────────────────────────────────────────────────────────────
+
+class AdminExitChecklistPayload(PydanticBaseModel):
+    checklist: dict  # item -> "Yes" | "No" | "NA"
+    return_assets: Optional[bool] = True  # release returned assets back to In Store
+
+
+@router.put("/{employee_id}/admin-exit-checklist", dependencies=[Depends(require_roles(["admin_user", "admin_admin", "super_admin"]))])
+def update_admin_exit_checklist(employee_id: int, payload: AdminExitChecklistPayload, db: Session = Depends(get_db)):
+    """
+    PUT /api/employees/{id}/admin-exit-checklist
+    Saves the Admin Employee Exit Checklist (HR checklist stays read-only),
+    and releases returned assets (SIM/system/keyboard/mouse) back to the store.
+    """
+    import json
+    try:
+        emp = db.query(Employee).filter(Employee.id == employee_id).first()
+        if not emp:
+            return JSONResponse(status_code=404, content=error_response("Employee not found"))
+
+        emp.admin_exit_checklist = json.dumps(payload.checklist)
+
+        released = []
+        if payload.return_assets:
+            from app.models.inventory import InventorySIMCard, InventorySystem, InventoryKeyboard, InventoryMouse
+
+            def _release(row, name_field):
+                if row and row.current_user_name:
+                    if hasattr(row, "previous_user_name"):
+                        row.previous_user_name = row.current_user_name
+                    row.current_user_id = None
+                    setattr(row, name_field, None)
+                    return True
+                return False
+
+            if emp.sim_card_number:
+                sim = db.query(InventorySIMCard).filter(InventorySIMCard.sim_number == emp.sim_card_number).first()
+                emp_name = f"{emp.first_name or ''} {emp.last_name or ''}".strip()
+                if _release(sim, "current_user_name"):
+                    # shift SIM previous-user history
+                    sim.previous_user_3 = sim.previous_user_2
+                    sim.previous_user_2 = sim.previous_user_1
+                    sim.previous_user_1 = emp_name
+                    released.append(f"SIM {emp.sim_card_number}")
+
+            if emp.laptop_number:
+                sys_row = db.query(InventorySystem).filter(InventorySystem.rm_code == emp.laptop_number).first()
+                if _release(sys_row, "current_user_name"):
+                    released.append(f"System {emp.laptop_number}")
+
+            if emp.keyboard_number:
+                kb = db.query(InventoryKeyboard).filter(InventoryKeyboard.rm_code == emp.keyboard_number).first()
+                if _release(kb, "current_user_name"):
+                    released.append(f"Keyboard {emp.keyboard_number}")
+
+            if emp.mouse_number:
+                ms = db.query(InventoryMouse).filter(InventoryMouse.rm_code == emp.mouse_number).first()
+                if _release(ms, "current_user_name"):
+                    released.append(f"Mouse {emp.mouse_number}")
+
+        db.commit()
+        db.refresh(emp)
+        message = "Admin exit checklist saved."
+        if released:
+            message += " Returned to store: " + ", ".join(released) + "."
+        return JSONResponse(status_code=200, content=success_response(message, {"released_assets": released}))
     except Exception as exc:
         db.rollback()
         traceback.print_exc()

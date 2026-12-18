@@ -601,6 +601,7 @@ def list_invoices(db: Session) -> List[dict]:
             "job_designation": job.requirements[0].job_title if (job and job.requirements) else "-",
             "organization_name": org.organization_name if org else (job.company_name if job else "-"),
             "location": org.location if org else None,
+            "organization_address": org.complete_address if org else None,
             "offered_ctc": offered_ctc_val,
             "gst_number": org.gst_number if org else None,
             "organization_id": org.organization_id if org else None
@@ -806,11 +807,11 @@ def export_accounts_to_excel(db: Session, tab: str, search: Optional[str] = None
     elif tab == 'invoices':
         ws.title = "Organization Billing"
         headers = [
-            "Month", "Candidate Joined Date", "Candidate Name", "Job Designation", 
-            "Organization Name", "Location", "Offered CTC", "Billable CTC", 
-            "Invoice Number", "Invoice Date", "GST Number", "Gross Amount", 
-            "CGST", "SGST", "IGST", "Total GST", "Billable Amount", "TDS Deduction", 
-            "Deduction", "Received Amount", "Balance Amount", "Received Date", 
+            "Month", "Candidate Joined Date", "Candidate Name", "Job Designation",
+            "Organization Name", "Location", "Complete Address", "Offered CTC", "Billable CTC",
+            "Invoice Number", "Invoice Date", "GST Number", "Gross Amount",
+            "CGST", "SGST", "IGST", "Total GST", "Billable Amount", "TDS Deduction",
+            "Deduction", "Received Amount", "Balance Amount", "Received Date",
             "Candidate Status", "Billing Status"
         ]
         ws.append(headers)
@@ -869,6 +870,7 @@ def export_accounts_to_excel(db: Session, tab: str, search: Optional[str] = None
                 inv.get("job_designation") or "—",
                 inv.get("organization_name") or "—",
                 inv.get("location") or "—",
+                inv.get("organization_address") or "—",
                 inv.get("offered_ctc") or 0,
                 inv.get("billable_ctc") or 0,
                 inv.get("invoice_number") or "—",

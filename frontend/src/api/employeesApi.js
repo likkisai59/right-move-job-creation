@@ -80,6 +80,24 @@ const mapToFrontend = (data) => {
     whatsappBusinessConfigured: data.whatsapp_business_configured,
     idCardAdmitted: data.id_card_admitted,
     insurancePolicyAdmitted: data.insurance_policy_admitted,
+
+    // Admin Central — ADD ADMIN DETAILS (4.1)
+    outlookMailAssigned: data.outlook_mail_assigned,
+    outlookMailId: data.outlook_mail_id,
+    gmailConfigured: data.gmail_configured,
+    gmailId: data.gmail_id,
+    simCardNumber: data.sim_card_number,
+    monitorNumber: data.monitor_number,
+    keyboardNumber: data.keyboard_number,
+    mouseNumber: data.mouse_number,
+    laptopNumber: data.laptop_number,
+    addedToBiometric: data.added_to_biometric,
+    addedToWhatsappGroups: data.added_to_whatsapp_groups,
+
+    // HR Central — checklists (exit flow)
+    hrExitChecklist: data.hr_exit_checklist,
+    adminExitChecklist: data.admin_exit_checklist,
+    accountExitChecklist: data.account_exit_checklist,
   };
 };
 
@@ -145,7 +163,18 @@ const mapToBackend = (data) => {
     googleSheetConfigured: 'google_sheet_configured',
     whatsappBusinessConfigured: 'whatsapp_business_configured',
     idCardAdmitted: 'id_card_admitted',
-    insurancePolicyAdmitted: 'insurance_policy_admitted'
+    insurancePolicyAdmitted: 'insurance_policy_admitted',
+    outlookMailAssigned: 'outlook_mail_assigned',
+    outlookMailId: 'outlook_mail_id',
+    gmailConfigured: 'gmail_configured',
+    gmailId: 'gmail_id',
+    simCardNumber: 'sim_card_number',
+    monitorNumber: 'monitor_number',
+    keyboardNumber: 'keyboard_number',
+    mouseNumber: 'mouse_number',
+    laptopNumber: 'laptop_number',
+    addedToBiometric: 'added_to_biometric',
+    addedToWhatsappGroups: 'added_to_whatsapp_groups'
   };
 
   Object.entries(mapping).forEach(([frontKey, backKey]) => {
@@ -284,5 +313,25 @@ export const inactivateEmployee = async (id, exitPayload) => {
     ...response.data,
     data: mapToFrontend(response.data.data),
   };
+};
+
+// 9. ADMIN CENTRAL 4.1 — ADMIN DETAILS (HR read-only, Admin edit)
+export const getAdminDetails = async (id) => {
+  const response = await api.get(`/employees/${id}/admin-details`);
+  return response.data;
+};
+
+export const updateAdminDetails = async (id, payload) => {
+  const response = await api.put(`/employees/${id}/admin-details`, payload);
+  return response.data;
+};
+
+// 10. ADMIN CENTRAL 4.2 — ADMIN EMPLOYEE EXIT CHECKLIST
+export const updateAdminExitChecklist = async (id, checklist, returnAssets = true) => {
+  const response = await api.put(`/employees/${id}/admin-exit-checklist`, {
+    checklist,
+    return_assets: returnAssets,
+  });
+  return response.data;
 };
 

@@ -13,6 +13,9 @@ class AttendanceBase(BaseModel):
     first_half_status: str
     second_half_status: str
     work_mode: str
+    punch_in_time: Optional[str] = None   # biometric punch-in (e.g. "09:12")
+    punch_out_time: Optional[str] = None  # biometric punch-out (e.g. "18:35")
+    late_mark: Optional[str] = None       # Yes | No
 
 class AttendanceCreate(AttendanceBase):
     pass
@@ -76,6 +79,9 @@ class TeamDailyAttendance(BaseModel):
     first_half_status: str
     second_half_status: str
     work_mode: str
+    punch_in_time: Optional[str] = None
+    punch_out_time: Optional[str] = None
+    late_mark: Optional[str] = None
     model_config = {
         "from_attributes": True
     }

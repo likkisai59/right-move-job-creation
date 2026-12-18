@@ -11,6 +11,7 @@ import {
   UserCheck,
   CalendarCheck,
   Settings,
+  ShieldCheck,
 } from 'lucide-react';
 import { APP_NAME, APP_SHORT } from '../../utils/constants';
 import { getSystemRole, getCurrentEmployee, hasNavPermission } from '../../api/authApi';
@@ -22,6 +23,7 @@ const NAV_ITEMS = [
   { label: 'Jobs', path: '/jobs', icon: Briefcase },
   { label: 'Candidates', path: '/candidates', icon: Users },
   { label: 'Organizations', path: '/organizations', icon: Building2 },
+  { label: 'Admin Central', path: '/admin-central', icon: ShieldCheck },
   { label: 'HR Central', path: '/hr-central', icon: UserCheck },
   { label: 'RMEP', path: '/attendance/portal', icon: CalendarCheck },
   { label: 'Accounts', path: '/accounts', icon: UserCheck },

@@ -6,10 +6,15 @@ class TicketCreate(BaseModel):
     description: str
     assigned_to: str
 
+class TicketUpdateStatus(BaseModel):
+    status: str  # OPEN | IN_PROGRESS | COMPLETED
+    comment: Optional[str] = None
+
 class TicketResponse(BaseModel):
     id: int
     description: str
     status: str
+    comments: Optional[str] = None
     raised_by: str
     assigned_to: str
     raised_on: date

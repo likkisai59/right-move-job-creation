@@ -151,6 +151,7 @@ export const SYSTEM_ROLE_PERMISSIONS = {
         'view_accounts', // View-only in Accounts module
         'view_settings', 'manage_settings',
         'view_rmep', 'manage_rmep',
+        'view_admin_central', 'manage_admin_central',
     ],
 
     admin_user: [
@@ -158,6 +159,7 @@ export const SYSTEM_ROLE_PERMISSIONS = {
         'view_organizations', 'add_organization',
         'view_employees', 'add_employee', 'edit_employee',
         'view_rmep', 'manage_rmep',
+        'view_admin_central', 'manage_admin_central',
     ],
 
     hr: [
@@ -166,6 +168,7 @@ export const SYSTEM_ROLE_PERMISSIONS = {
         'view_candidates', 'add_candidate', 'edit_candidate',
         'view_employees', 'add_employee', 'edit_employee', 'delete_employee',
         'view_rmep', 'manage_rmep',
+        'view_admin_central', // read-only access to Admin details
     ],
 
     leader: [
@@ -206,10 +209,10 @@ export const SYSTEM_ROLE_PERMISSIONS = {
 
 // ── Single Source of Truth for Navigation Access ────────────────
 export const ROLE_NAVIGATION_ACCESS = {
-    super_admin: ['Home', 'Dashboard', 'Jobs', 'Candidates', 'Organizations', 'Employees', 'RMEP', 'Accounts', 'Settings'],
-    admin_admin: ['Home', 'Dashboard', 'Jobs', 'Candidates', 'Organizations', 'Employees', 'RMEP', 'Accounts', 'Settings'],
-    admin_user: ['Home', 'Dashboard', 'Organizations', 'Employees', 'RMEP'],
-    hr: ['Home', 'Dashboard', 'Jobs', 'Candidates', 'Employees', 'RMEP'],
+    super_admin: ['Home', 'Dashboard', 'Jobs', 'Candidates', 'Organizations', 'Employees', 'RMEP', 'Accounts', 'Settings', 'Admin Central', 'HR Central'],
+    admin_admin: ['Home', 'Dashboard', 'Jobs', 'Candidates', 'Organizations', 'Employees', 'RMEP', 'Accounts', 'Settings', 'Admin Central', 'HR Central'],
+    admin_user: ['Home', 'Dashboard', 'Organizations', 'Employees', 'RMEP', 'Admin Central'],
+    hr: ['Home', 'Dashboard', 'Jobs', 'Candidates', 'Employees', 'RMEP', 'HR Central', 'Admin Central'],
     leader: ['Home', 'Dashboard', 'Jobs', 'Candidates', 'RMEP'],
     user: ['Home', 'Dashboard', 'Jobs', 'Candidates', 'RMEP'],
     account_user: ['Home', 'Dashboard', 'Organizations', 'Employees', 'RMEP', 'Accounts'],
@@ -225,6 +228,10 @@ export const hasNavPermission = (navLabel, customRole = null) => {
     const allowedNavs = ROLE_NAVIGATION_ACCESS[role] || [];
     if (navLabel === 'HR Central') {
         return allowedNavs.includes('HR Central') || allowedNavs.includes('Employees');
+    }
+    if (navLabel === 'Admin Central') {
+        // Admin Central access displayed according to the user's permissions
+        return allowedNavs.includes('Admin Central');
     }
     return allowedNavs.includes(navLabel);
 };

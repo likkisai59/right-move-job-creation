@@ -152,20 +152,25 @@ def test_create_exit_type(client: TestClient):
 # ── ORGANIZATIONS ─────────────────────────────────────────────
 
 def test_organization_crud(client: TestClient, db_session: Session):
-    # Create Organization
+    # Create Organization — all fields mandatory except CGST/SGST/IGST (rate = percentage)
     payload = {
         "organization_name": "Acme Corp",
-        "registered_address": "123 Acme St",
-        "billing_address": "123 Acme St Billing",
-        "gst_number": "29AAAAA1111A1Z1",
-        "primary_contact_name": "John Doe",
-        "primary_contact_phone": "9999999999",
-        "primary_contact_email": "john@acme.com",
-        "contract_signed_date": "2026-06-01",
-        "contract_end_date": "2027-06-01",
         "status": "active",
+        "contract_signed_date": "2027-06-01",
+        "contract_end_date": "2028-06-01",
+        "contact_number": "9999999999",
         "band": "L1",
-        "rate": "1000"
+        "rate": "8.5",
+        "poc_name": "John Doe",
+        "poc_contact": "9999999999",
+        "poc_email_id": "john@acme.com",
+        "location": "Hyderabad",
+        "complete_address": "123 Acme St, Hyderabad, Telangana 500001",
+        "gst_number": "27AAAAA1111A1Z1",
+        "cgst": 9.0,
+        "sgst": 9.0,
+        "sez": "No",
+        "invoice_duration": "30"
     }
     response = client.post("/api/organizations", json=payload)
     assert response.status_code == 201
@@ -187,7 +192,12 @@ def test_organization_crud(client: TestClient, db_session: Session):
     assert len(list_res.json()["data"]) > 0
 
     # Update Organization
-    up_payload = {"organization_name": "Acme Industries", "status": "active"}
+    up_payload = {
+        "organization_name": "Acme Industries",
+        "status": "active",
+        "contract_signed_date": "2027-06-01",
+        "contract_end_date": "2028-06-01"
+    }
     up_res = client.put(f"/api/organizations/{org_id}", json=up_payload)
     assert up_res.status_code == 200
     assert up_res.json()["data"]["organization_name"] == "Acme Industries"
@@ -199,6 +209,52 @@ def test_organization_crud(client: TestClient, db_session: Session):
     # Confirm Deleted
     get_deleted = client.get(f"/api/organizations/{org_id}")
     assert get_deleted.status_code == 404
+
+def test_organization_gst_and_mandatory_rules(client: TestClient):
+    base = {
+        "organization_name": "GST Rule Corp",
+        "status": "active",
+        "contract_signed_date": "2027-06-01",
+        "contract_end_date": "2028-06-01",
+        "contact_number": "9999999999",
+        "band": "L1",
+        "rate": "10",
+        "poc_name": "Jane Roe",
+        "poc_contact": "8888888888",
+        "poc_email_id": "jane@acme.com",
+        "location": "Mumbai",
+        "complete_address": "456 GST Rd, Mumbai, Maharashtra 400001",
+    }
+
+    # No GST field at all -> rejected
+    no_gst = dict(base)
+    res = client.post("/api/organizations", json=no_gst)
+    assert res.status_code == 422
+
+    # Maharashtra (27) GST with IGST -> rejected
+    mh_igst = dict(base, gst_number="27AAAAA1111A1Z1", igst=18.0)
+    res = client.post("/api/organizations", json=mh_igst)
+    assert res.status_code == 422
+
+    # Non-Maharashtra GST with CGST -> rejected
+    other_cgst = dict(base, gst_number="29AAAAA1111A1Z1", cgst=9.0, sgst=9.0)
+    res = client.post("/api/organizations", json=other_cgst)
+    assert res.status_code == 422
+
+    # Non-Maharashtra GST with IGST -> accepted
+    other_igst = dict(base, organization_name="GST Rule Corp South", gst_number="29AAAAA1111A1Z1", igst=18.0)
+    res = client.post("/api/organizations", json=other_igst)
+    assert res.status_code == 201
+
+    # Rate as amount (>100) -> rejected
+    bad_rate = dict(base, organization_name="Bad Rate Corp", rate="1000", gst_number="27AAAAA1111A1Z1", cgst=9.0, sgst=9.0)
+    res = client.post("/api/organizations", json=bad_rate)
+    assert res.status_code == 422
+
+    # Maharashtra GST with CGST+SGST -> accepted
+    mh_valid = dict(base, organization_name="GST Rule Corp MH", gst_number="27AAAAA1111A1Z1", cgst=9.0, sgst=9.0)
+    res = client.post("/api/organizations", json=mh_valid)
+    assert res.status_code == 201
 
 def test_organization_contract_upload(client: TestClient):
     file_content = b"fake contract text content"
