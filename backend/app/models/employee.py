@@ -107,6 +107,19 @@ class Employee(Base):
     id_card_admitted = Column(String(50), nullable=True)
     insurance_policy_admitted = Column(String(50), nullable=True)
 
+    # Admin Central — ADD ADMIN DETAILS (4.1)
+    outlook_mail_assigned = Column(String(10), nullable=True)   # Yes | No | NA
+    outlook_mail_id = Column(String(255), nullable=True)
+    gmail_configured = Column(String(10), nullable=True)        # Yes | No | NA
+    gmail_id = Column(String(255), nullable=True)
+    sim_card_number = Column(String(50), nullable=True)         # from in-store SIM inventory
+    monitor_number = Column(String(50), nullable=True)          # entry or NA
+    keyboard_number = Column(String(50), nullable=True)         # RM code from keyboard inventory
+    mouse_number = Column(String(50), nullable=True)            # RM code from mouse inventory
+    laptop_number = Column(String(50), nullable=True)           # RM code from system inventory
+    added_to_biometric = Column(String(10), nullable=True)      # Yes | No | NA
+    added_to_whatsapp_groups = Column(String(10), nullable=True)  # Yes | No | NA
+
     # Generated login credentials
     employee_password = Column(String(255), nullable=True)
     

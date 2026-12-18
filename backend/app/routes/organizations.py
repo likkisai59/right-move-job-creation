@@ -119,12 +119,28 @@ def get_organization(org_id: int, db: Session = Depends(get_db)):
     except Exception as exc:
         return JSONResponse(status_code=500, content=error_response(str(exc)))
 
-@router.put("/{org_id}", status_code=status.HTTP_200_OK, dependencies=[Depends(require_roles(["admin_admin", "super_admin"]))])
+@router.put("/{org_id}", status_code=status.HTTP_200_OK, dependencies=[Depends(require_roles(["admin_admin", "super_admin", "account_user"]))])
 def edit_organization(org_id: int, payload: OrganizationUpdate, db: Session = Depends(get_db)):
     try:
+        previous_status = None
+        existing = get_organization_by_id(db, org_id)
+        if existing:
+            previous_status = existing.status
+
         updated_org = update_organization(db, org_id, payload)
         if not updated_org:
             return JSONResponse(status_code=404, content=error_response("Organization not found"))
+
+        # Doc 3.1: when an organisation is marked Inactive, notify the Accounts team
+        if previous_status != "inactive" and updated_org.status == "inactive":
+            from app.services.notification_service import notify_accounts_team
+            notify_accounts_team(
+                db,
+                f"Organisation '{updated_org.organization_name}' has been marked Inactive (Contract end: {updated_org.contract_end_date or 'NA'}). Invoice closure may be required.",
+                link="/organizations"
+            )
+            db.commit()
+
         data = OrganizationResponse.model_validate(updated_org).model_dump(mode="json")
         return JSONResponse(status_code=200, content=success_response("Organization updated successfully", data))
     except ValidationError as exc:

@@ -23,10 +23,13 @@ class Organization(Base):
     band = Column(String(255), nullable=True)
     rate = Column(String(255), nullable=True)
     location = Column(String(255), nullable=True)
+    complete_address = Column(String(500), nullable=True)  # reflected in invoice
     gst_number = Column(String(50), nullable=True)
+    sez = Column(String(10), nullable=True)  # Yes | No (SEZ option under GST section)
     cgst = Column(Float, nullable=True, default=0.0)
     sgst = Column(Float, nullable=True, default=0.0)
     igst = Column(Float, nullable=True, default=0.0)
+    invoice_duration = Column(String(20), nullable=True)  # 30 | 60 | 90 | custom days
 
     poc_name = Column(String(1000), nullable=True)
     poc_country_code = Column(String(255), nullable=True)

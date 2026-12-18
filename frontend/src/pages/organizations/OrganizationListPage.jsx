@@ -1,13 +1,11 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Plus, Search, AlertTriangle, Download, Filter } from 'lucide-react';
+import { Plus, AlertTriangle, Filter, X } from 'lucide-react';
 import PageContainer from '../../components/layout/PageContainer';
 import Button from '../../components/common/Button';
-import Input from '../../components/common/Input';
-import SortBy from '../../components/common/SortBy';
+import Modal from '../../components/common/Modal';
 import OrganizationTable from '../../components/organizations/OrganizationTable';
 import { fetchOrganizations, deleteOrganization } from '../../api/organizationsApi';
-import api from '../../api/axios';
 import { checkPermission } from '../../api/authApi';
 
 const OrganizationListPage = () => {
@@ -71,42 +69,6 @@ const OrganizationListPage = () => {
     return () => clearTimeout(delayDebounceFn);
   }, [filters]);
 
-  const handleExport = async (specificIds = null) => {
-    try {
-      const params = {
-        search: filters.search.trim(),
-        start_date: filters.startDate,
-        end_date: filters.endDate,
-        sort_by: filters.sortField,
-        sort_order: filters.sortOrder
-      };
-
-      if (specificIds && specificIds.length > 0) {
-        params.export_ids = specificIds.join(',');
-      }
-
-      const response = await api.get('/organizations/export', {
-        params,
-        responseType: 'blob'
-      });
-
-      const blob = new Blob([response.data], {
-        type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
-      });
-      const url = window.URL.createObjectURL(blob);
-      const link = document.createElement('a');
-      link.href = url;
-      link.setAttribute('download', `organizations_export_${new Date().toISOString().split('T')[0]}.xlsx`);
-      document.body.appendChild(link);
-      link.click();
-      link.remove();
-      window.URL.revokeObjectURL(url);
-    } catch (error) {
-      console.error('Export failed:', error);
-      alert('Failed to export Excel file. Please try again.');
-    }
-  };
-
   const expiringOrgs = organizations.filter(org => {
     if (!org.contract_end_date) return false;
     if (org.status !== 'active') return false;
@@ -117,15 +79,21 @@ const OrganizationListPage = () => {
     return diffDays <= 30;
   });
 
+  // Pop-up notification: organisations whose contracts are about to end (doc 3.2)
+  const [showExpiryPopup, setShowExpiryPopup] = useState(false);
+  useEffect(() => {
+    if (!loading && expiringOrgs.length > 0) {
+      setShowExpiryPopup(true);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [loading]);
+
   return (
     <PageContainer
       title="Organizations"
       subtitle={`${organizations.length} organization${organizations.length !== 1 ? 's' : ''} registered`}
       actions={
         <div className="flex items-center gap-3">
-          <Button variant="secondary" icon={Download} onClick={() => handleExport()} disabled={organizations.length === 0}>
-            Export Excel
-          </Button>
           {checkPermission('add_organization') && (
             <Button icon={Plus} onClick={() => navigate('/organizations/create')}>
               Add Organization
@@ -135,7 +103,7 @@ const OrganizationListPage = () => {
       }
     >
       <div className="flex flex-col gap-6 animate-fade-in mt-6">
-        {/* Expiry Alerts */}
+        {/* Contract-expiry information at the top of the view (doc 3.2) */}
         {expiringOrgs.length > 0 && (
           <div className="bg-white border border-indigo-100 rounded-2xl p-5 flex items-start gap-4 shadow-sm relative overflow-hidden group">
             <div className="absolute left-0 top-0 bottom-0 w-1 bg-indigo-500"></div>
@@ -150,14 +118,6 @@ const OrganizationListPage = () => {
                     The following active organizations have contracts that are already expired or reaching their termination date within the next <span className="font-bold text-indigo-600">30 days</span>.
                   </p>
                 </div>
-                <Button
-                  variant="secondary"
-                  size="sm"
-                  icon={Download}
-                  onClick={() => handleExport(expiringOrgs.map(org => org.id))}
-                >
-                  Export Excel
-                </Button>
               </div>
               <div className="mt-3 flex flex-wrap gap-2">
                 {expiringOrgs.map(org => (
@@ -170,8 +130,6 @@ const OrganizationListPage = () => {
           </div>
         )}
 
-        
-
         {/* Table Component */}
         <OrganizationTable
           filters={filters}
@@ -182,6 +140,43 @@ const OrganizationListPage = () => {
           onDelete={handleDelete}
         />
       </div>
+
+      {/* Contract expiry pop-up — expiring contracts receive visibility first */}
+      <Modal
+        isOpen={showExpiryPopup}
+        onClose={() => setShowExpiryPopup(false)}
+        title="Contracts About to End"
+        size="md"
+      >
+        <div className="space-y-3">
+          <div className="flex items-start gap-3 bg-indigo-50 border border-indigo-100 rounded-xl p-3">
+            <AlertTriangle size={18} className="text-indigo-600 shrink-0 mt-0.5" />
+            <p className="text-sm text-slate-600">
+              The following organisation contracts have expired or end within the next 30 days. Please review and initiate renewals.
+            </p>
+          </div>
+          <ul className="divide-y divide-gray-100">
+            {expiringOrgs.map(org => (
+              <li key={org.id} className="flex items-center justify-between py-2.5">
+                <div>
+                  <p className="text-sm font-bold text-slate-800">{org.organization_name}</p>
+                  <p className="text-xs text-slate-500">Contract ends: {org.contract_end_date}</p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => { setShowExpiryPopup(false); navigate(`/organizations/edit/${org.id}`); }}
+                  className="text-xs font-bold text-blue-600 hover:text-blue-800"
+                >
+                  Review
+                </button>
+              </li>
+            ))}
+          </ul>
+          <div className="flex justify-end pt-2">
+            <Button variant="secondary" onClick={() => setShowExpiryPopup(false)}>Close</Button>
+          </div>
+        </div>
+      </Modal>
     </PageContainer>
   );
 };

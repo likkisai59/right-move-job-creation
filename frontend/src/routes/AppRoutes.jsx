@@ -31,6 +31,13 @@ import LoginPage from '../pages/LoginPage';
 import AccountsPage from '../pages/accounts/AccountsPage';
 import EditAccountPage from '../pages/accounts/EditAccountPage';
 import HomePage from '../pages/HomePage';
+import RMFamilyPage from '../pages/hr/RMFamilyPage';
+import AdminCentralPage from '../pages/admin/AdminCentralPage';
+import AdminEmployeeDataPage from '../pages/admin/AdminEmployeeDataPage';
+import InventoryPage from '../pages/admin/InventoryPage';
+import AdminTicketsPage from '../pages/admin/AdminTicketsPage';
+import AdminTodoPage from '../pages/admin/AdminTodoPage';
+import DailyTrackerPage from '../pages/admin/DailyTrackerPage';
 import { isAuthenticated, checkPermission, getSystemRole } from '../api/authApi';
 
 // ── Attendance Portal Imports ────────────────────────────────
@@ -42,6 +49,7 @@ import AttendanceStatus from '../pages/attendance/AttendanceStatus';
 import ManageApprovals from '../pages/attendance/ManageApprovals';
 import AssignedTasks from '../pages/attendance/AssignedTasks';
 import TicketManagement from '../pages/attendance/TicketManagement';
+import MyProfilePage from '../pages/attendance/MyProfilePage';
 
 // ── Protected Route Component ────────────────────────────────
 const ProtectedRoute = ({ children }) => {
@@ -135,6 +143,7 @@ const AppRoutes = () => {
           }
         />
         <Route path="tickets" element={<TemporaryLeaveOnlyRoute><TicketManagement /></TemporaryLeaveOnlyRoute>} />
+        <Route path="profile" element={<TemporaryLeaveOnlyRoute><MyProfilePage /></TemporaryLeaveOnlyRoute>} />
       </Route>
 
       {/* Admin Dashboard & CRM Routes */}
@@ -156,10 +165,19 @@ const AppRoutes = () => {
                   <Routes>
                     <Route path="/" element={<Navigate to="/home" replace />} />
                     <Route path="/home" element={<HomePage />} />
+                    <Route path="/rm-family" element={<RMFamilyPage />} />
                     <Route path="/hr-policies" element={<HRPoliciesPage />} />
                     <Route path="/about-company" element={<AboutCompanyPage />} />
                     <Route path="/company-calendar" element={<HRCalendarPage readOnly />} />
                     <Route path="/dashboard" element={<Dashboard />} />
+
+                    {/* Admin Central */}
+                    <Route path="/admin-central" element={<PermissionProtectedRoute action="view_admin_central"><AdminCentralPage /></PermissionProtectedRoute>} />
+                    <Route path="/admin-central/employee-data" element={<PermissionProtectedRoute action="view_admin_central"><AdminEmployeeDataPage /></PermissionProtectedRoute>} />
+                    <Route path="/admin-central/inventory" element={<PermissionProtectedRoute action="view_admin_central"><InventoryPage /></PermissionProtectedRoute>} />
+                    <Route path="/admin-central/tickets" element={<PermissionProtectedRoute action="view_admin_central"><AdminTicketsPage /></PermissionProtectedRoute>} />
+                    <Route path="/admin-central/todo" element={<PermissionProtectedRoute action="view_admin_central"><AdminTodoPage /></PermissionProtectedRoute>} />
+                    <Route path="/admin-central/daily-tracker" element={<PermissionProtectedRoute action="view_admin_central"><DailyTrackerPage /></PermissionProtectedRoute>} />
 
                     {/* Jobs */}
                     <Route path="/jobs" element={<PermissionProtectedRoute action="view_jobs"><JobListPage /></PermissionProtectedRoute>} />

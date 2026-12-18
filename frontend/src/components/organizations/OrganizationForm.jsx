@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useForm, useFieldArray, Controller } from 'react-hook-form';
-import { Save, AlertTriangle, Building2, Calendar, Phone, Mail, Plus, Trash2 } from 'lucide-react';
+import { Save, AlertTriangle, Building2, Calendar, Phone, Mail, Plus, Trash2, Percent } from 'lucide-react';
 import Input from '../common/Input';
 import Button from '../common/Button';
 import Select from '../common/Select';
@@ -12,6 +12,18 @@ import { validateEmail } from '../../utils/emailValidator';
 const STATUS_OPTIONS = [
   { value: 'active', label: 'Active' },
   { value: 'inactive', label: 'Inactive' },
+];
+
+const SEZ_OPTIONS = [
+  { value: 'Yes', label: 'Yes' },
+  { value: 'No', label: 'No' },
+];
+
+const INVOICE_DURATION_OPTIONS = [
+  { value: '30', label: '30 days' },
+  { value: '60', label: '60 days' },
+  { value: '90', label: '90 days' },
+  { value: 'custom', label: 'Custom' },
 ];
 
 const COUNTRY_CODES = [
@@ -42,6 +54,7 @@ const OrganizationForm = ({ initialData = {}, onSubmit, loading = false }) => {
     setError,
     clearErrors,
     reset,
+    setValue,
   } = useForm({
     defaultValues: {
       organization_name: initialData.organization_name || '',
@@ -54,10 +67,13 @@ const OrganizationForm = ({ initialData = {}, onSubmit, loading = false }) => {
       pocs: [{ poc_name: '', poc_country_code: '+91', poc_contact: '', poc_email_id: '' }],
       contract_document_url: initialData.contract_document_url || '',
       location: initialData.location || '',
+      complete_address: initialData.complete_address || '',
       gst_number: initialData.gst_number || '',
-      cgst: initialData.cgst !== undefined ? initialData.cgst : 0.0,
-      sgst: initialData.sgst !== undefined ? initialData.sgst : 0.0,
-      igst: initialData.igst !== undefined ? initialData.igst : 0.0,
+      sez: initialData.sez || '',
+      cgst: initialData.cgst !== undefined && initialData.cgst !== null ? initialData.cgst : 0.0,
+      sgst: initialData.sgst !== undefined && initialData.sgst !== null ? initialData.sgst : 0.0,
+      igst: initialData.igst !== undefined && initialData.igst !== null ? initialData.igst : 0.0,
+      invoice_duration: initialData.invoice_duration || '',
     },
     mode: 'onChange'
   });
@@ -107,10 +123,16 @@ const OrganizationForm = ({ initialData = {}, onSubmit, loading = false }) => {
         pocs: pocs.length > 0 ? pocs : [{ poc_name: '', poc_country_code: '', poc_contact: '', poc_email_id: '' }],
         contract_document_url: initialData.contract_document_url || '',
         location: initialData.location || '',
+        complete_address: initialData.complete_address || '',
         gst_number: initialData.gst_number || '',
-        cgst: initialData.cgst !== undefined ? initialData.cgst : 0.0,
-        sgst: initialData.sgst !== undefined ? initialData.sgst : 0.0,
-        igst: initialData.igst !== undefined ? initialData.igst : 0.0,
+        sez: initialData.sez || '',
+        cgst: initialData.cgst !== undefined && initialData.cgst !== null ? initialData.cgst : 0.0,
+        sgst: initialData.sgst !== undefined && initialData.sgst !== null ? initialData.sgst : 0.0,
+        igst: initialData.igst !== undefined && initialData.igst !== null ? initialData.igst : 0.0,
+        invoice_duration: initialData.invoice_duration || '',
+        invoice_duration_choice: initialData.invoice_duration
+          ? (['30', '60', '90'].includes(initialData.invoice_duration) ? initialData.invoice_duration : 'custom')
+          : '',
       });
     }
   }, [JSON.stringify(initialData), reset]);
@@ -118,7 +140,34 @@ const OrganizationForm = ({ initialData = {}, onSubmit, loading = false }) => {
   const organizationName = watch('organization_name');
   const signedDate = watch('contract_signed_date');
   const selectedCountryCode = watch('country_code') || '+91';
+  const gstNumber = (watch('gst_number') || '').trim();
+  const gstStateCode = gstNumber.length >= 2 ? gstNumber.slice(0, 2) : null;
+  const isMaharashtra = gstStateCode === '27';
+  const hasOtherStateCode = gstStateCode !== null && gstStateCode !== '27';
+  const invoiceDurationChoice = watch('invoice_duration_choice') || (watch('invoice_duration') && ['30', '60', '90'].includes(watch('invoice_duration')) ? watch('invoice_duration') : watch('invoice_duration') ? 'custom' : '');
 
+  // ── GST group validation: at least one required + state-code rules (doc 3.1) ──
+  const validateGstGroup = (gstVal) => {
+    const cg = Number(getValues('cgst') || 0);
+    const sg = Number(getValues('sgst') || 0);
+    const ig = Number(getValues('igst') || 0);
+    const gstStr = (gstVal || '').trim();
+
+    if (!gstStr && !cg && !sg && !ig) {
+      return 'At least one GST field (GST Number, CGST, SGST or IGST) is required';
+    }
+    if (gstStr) {
+      const code = gstStr.slice(0, 2);
+      if (code === '27') {
+        if (ig) return 'GST number starts with Maharashtra code 27 — only CGST and SGST are applicable';
+        if (!cg || !sg) return 'GST number starts with Maharashtra code 27 — CGST and SGST are mandatory';
+      } else {
+        if (cg || sg) return 'GST belongs to another state — only IGST is applicable';
+        if (!ig) return 'IGST is mandatory for GST numbers registered outside Maharashtra';
+      }
+    }
+    return true;
+  };
 
   const handleCheckDuplicates = async () => {
     if (!organizationName || organizationName.trim().length === 0) {
@@ -156,7 +205,7 @@ const OrganizationForm = ({ initialData = {}, onSubmit, loading = false }) => {
       } else {
         setError('contract_document_url', { type: 'manual', message: 'Upload failed' });
       }
-    } catch (err) {
+    } catch {
       setError('contract_document_url', { type: 'manual', message: 'Upload failed' });
     } finally {
       setUploadingContract(false);
@@ -169,7 +218,7 @@ const OrganizationForm = ({ initialData = {}, onSubmit, loading = false }) => {
       return;
     }
 
-    // Convert rate_cards back to comma-separated strings
+    // Convert rate_cards back to comma-separated strings (rate = percentage)
     const validRateCards = (data.rate_cards || []).filter(rc => rc.band?.trim() || rc.rate?.trim());
     const bands = validRateCards.map(rc => rc.band?.trim() || '').join(',');
     const rates = validRateCards.map(rc => rc.rate?.trim() || '').join(',');
@@ -188,9 +237,16 @@ const OrganizationForm = ({ initialData = {}, onSubmit, loading = false }) => {
       poc_country_code: poc_country_codes || null,
       poc_contact: poc_contacts || null,
       poc_email_id: poc_emails || null,
+      complete_address: data.complete_address?.trim() || null,
+      sez: data.sez || null,
+      invoice_duration: data.invoice_duration_choice === 'custom'
+        ? (data.custom_invoice_duration || '').trim() || null
+        : data.invoice_duration_choice || data.invoice_duration || null,
     };
     delete payload.rate_cards;
     delete payload.pocs;
+    delete payload.invoice_duration_choice;
+    delete payload.custom_invoice_duration;
 
     onSubmit(payload);
   };
@@ -206,7 +262,7 @@ const OrganizationForm = ({ initialData = {}, onSubmit, loading = false }) => {
             </div>
             <div>
               <h2 className="text-xl font-bold text-gray-900">Organization Profile</h2>
-              <p className="text-sm text-gray-500">Manage partnership details and contract terms.</p>
+              <p className="text-sm text-gray-500">Manage partnership details and contract terms. All fields are mandatory except CGST, SGST & IGST.</p>
             </div>
           </div>
         </div>
@@ -234,58 +290,102 @@ const OrganizationForm = ({ initialData = {}, onSubmit, loading = false }) => {
               )}
             </div>
 
-            {/* Location & Tax Configurations */}
+            {/* Location + Complete Address (reflected in invoice — doc 3.1) */}
             <div className="md:col-span-2 grid grid-cols-1 md:grid-cols-2 gap-6">
               <Input
                 label="Location"
                 placeholder="e.g. Bangalore, India"
+                required
                 error={errors.location?.message}
                 {...register('location', {
+                  required: 'Location is required',
                   pattern: { value: /^(?!\d+$)[A-Za-z0-9\s.,'-]+$/, message: 'Location cannot be purely numeric' }
                 })}
               />
               <Input
-                label="GST Number"
-                placeholder="e.g. 36ABCDE1234F1Z5"
-                maxLength={15}
-                error={errors.gst_number?.message}
-                {...register('gst_number', {
-                  pattern: {
-                    value: /^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/,
-                    message: "Invalid GST Number format (e.g. 36ABCDE1234F1Z5)"
-                  },
-                  onChange: (e) => {
-                    e.target.value = e.target.value.toUpperCase();
-                  }
-                })}
+                label="Complete Address"
+                placeholder="e.g. 4th Floor, Tech Park, Whitefield, Bangalore 560066"
+                required
+                hint="This complete address will be reflected in the invoice"
+                error={errors.complete_address?.message}
+                {...register('complete_address', { required: 'Complete address is required' })}
               />
             </div>
 
+            <Input
+              label="GST Number"
+              placeholder="e.g. 36ABCDE1234F1Z5"
+              maxLength={15}
+              error={errors.gst_number?.message}
+              {...register('gst_number', {
+                pattern: {
+                  value: /^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/,
+                  message: "Invalid GST Number format (e.g. 36ABCDE1234F1Z5)"
+                },
+                validate: validateGstGroup,
+                onChange: (e) => {
+                  e.target.value = e.target.value.toUpperCase();
+                  trigger('gst_number');
+                }
+              })}
+            />
+
+            <Select
+              label="SEZ"
+              required
+              placeholder="Select"
+              options={SEZ_OPTIONS}
+              error={errors.sez?.message}
+              {...register('sez', { required: 'SEZ is required' })}
+            />
+
+            {/* GST tax fields — applicability driven by GST state code (27 = Maharashtra) */}
             <div className="md:col-span-2 grid grid-cols-1 md:grid-cols-3 gap-6">
-              <Input
-                label="CGST (%)"
-                type="number"
-                step="0.01"
-                placeholder="e.g. 9.0"
-                error={errors.cgst?.message}
-                {...register('cgst', { valueAsNumber: true })}
-              />
-              <Input
-                label="SGST (%)"
-                type="number"
-                step="0.01"
-                placeholder="e.g. 9.0"
-                error={errors.sgst?.message}
-                {...register('sgst', { valueAsNumber: true })}
-              />
-              <Input
-                label="IGST (%)"
-                type="number"
-                step="0.01"
-                placeholder="e.g. 18.0"
-                error={errors.igst?.message}
-                {...register('igst', { valueAsNumber: true })}
-              />
+              {!hasOtherStateCode && (
+                <>
+                  <Input
+                    label="CGST (%)"
+                    type="number"
+                    step="0.01"
+                    min="0"
+                    placeholder="e.g. 9.0"
+                    hint={gstNumber && !isMaharashtra ? 'Not applicable for non-Maharashtra GST' : gstNumber && isMaharashtra ? 'Applicable (Maharashtra GST)' : undefined}
+                    error={errors.cgst?.message}
+                    {...register('cgst', {
+                      valueAsNumber: true,
+                      onChange: () => trigger('gst_number'),
+                    })}
+                  />
+                  <Input
+                    label="SGST (%)"
+                    type="number"
+                    step="0.01"
+                    min="0"
+                    placeholder="e.g. 9.0"
+                    hint={gstNumber && !isMaharashtra ? 'Not applicable for non-Maharashtra GST' : undefined}
+                    error={errors.sgst?.message}
+                    {...register('sgst', {
+                      valueAsNumber: true,
+                      onChange: () => trigger('gst_number'),
+                    })}
+                  />
+                </>
+              )}
+              {(hasOtherStateCode || !isMaharashtra) && (
+                <Input
+                  label="IGST (%)"
+                  type="number"
+                  step="0.01"
+                  min="0"
+                  placeholder="e.g. 18.0"
+                  hint={gstNumber && isMaharashtra ? 'Not applicable for Maharashtra GST' : gstNumber ? 'Applicable (non-Maharashtra GST)' : undefined}
+                  error={errors.igst?.message}
+                  {...register('igst', {
+                    valueAsNumber: true,
+                    onChange: () => trigger('gst_number'),
+                  })}
+                />
+              )}
             </div>
 
             {/* New Fields: Contact */}
@@ -305,6 +405,7 @@ const OrganizationForm = ({ initialData = {}, onSubmit, loading = false }) => {
                   label="Contact Number"
                   type="tel"
                   placeholder="Enter phone number"
+                  required
                   icon={Phone}
                   inputMode="numeric"
                   maxLength={getPhoneValidationRules(selectedCountryCode).maxLength}
@@ -312,8 +413,9 @@ const OrganizationForm = ({ initialData = {}, onSubmit, loading = false }) => {
                   onPaste={(e) => { const paste = e.clipboardData.getData('text'); if (!/^\d+$/.test(paste)) e.preventDefault(); }}
                   error={errors.contact_number?.message}
                   {...register('contact_number', {
+                    required: 'Contact number is required',
                     validate: (val) => {
-                      if (!val) return true;
+                      if (!val) return 'Contact number is required';
                       const code = getValues('country_code') || '+91';
                       const rules = getPhoneValidationRules(code);
                       if (String(val).trim().length < rules.minLength.value || String(val).trim().length > rules.maxLength) {
@@ -333,17 +435,48 @@ const OrganizationForm = ({ initialData = {}, onSubmit, loading = false }) => {
               error={errors.status?.message}
               {...register('status', { required: 'Status is required' })}
             />
+
+            {/* Invoice Duration (optional — doc 3.1) */}
+            <div className="md:col-span-2 grid grid-cols-1 md:grid-cols-2 gap-6">
+              <Select
+                label="Invoice Duration"
+                placeholder="Select (optional)"
+                hint="Period after which Accounts can generate the invoice — may be set once a joiner joins"
+                options={INVOICE_DURATION_OPTIONS}
+                error={errors.invoice_duration_choice?.message}
+                {...register('invoice_duration_choice', {
+                  onChange: (e) => {
+                    const val = e.target.value;
+                    if (val === 'custom') {
+                      setValue('invoice_duration', '');
+                    } else if (val) {
+                      setValue('invoice_duration', val);
+                    }
+                    trigger('invoice_duration');
+                  }
+                })}
+              />
+              {invoiceDurationChoice === 'custom' && (
+                <Input
+                  label="Custom Duration (days)"
+                  type="number"
+                  min="1"
+                  placeholder="e.g. 45"
+                  {...register('invoice_duration')}
+                />
+              )}
+            </div>
           </div>
 
-          {/* SECTION 1.5: Rated Card Details */}
+          {/* SECTION 1.5: Rate Card Details — rate captured as PERCENTAGE (doc 3.1) */}
           <div className="mt-6 pt-6 border-t border-gray-100">
             <div className="flex items-center justify-between mb-4">
               <div>
                 <h3 className="text-sm font-semibold text-gray-900 uppercase tracking-wider flex items-center gap-2">
-                  <Building2 size={16} className="text-blue-500" />
-                  Add Rated card
+                  <Percent size={16} className="text-blue-500" />
+                  Rate Card
                 </h3>
-                <p className="text-xs text-gray-500 mt-1">Configure band levels and billing rates for this organization.</p>
+                <p className="text-xs text-gray-500 mt-1">Rate is captured as a percentage (0–100), not as an amount.</p>
               </div>
               <Button
                 type="button"
@@ -369,11 +502,23 @@ const OrganizationForm = ({ initialData = {}, onSubmit, loading = false }) => {
 
                   <div className="relative pr-10">
                     <Input
-                      label="Rate"
-                      placeholder="e.g. ₹1000/hr, $50"
+                      label="Rate (%)"
+                      type="number"
+                      step="0.01"
+                      min="0"
+                      max="100"
+                      placeholder="e.g. 8.5"
                       required
                       error={errors.rate_cards?.[index]?.rate?.message}
-                      {...register(`rate_cards.${index}.rate`, { required: 'Rate is required' })}
+                      {...register(`rate_cards.${index}.rate`, {
+                        required: 'Rate is required',
+                        validate: (v) => {
+                          const n = Number(v);
+                          if (Number.isNaN(n)) return 'Rate must be a number';
+                          if (n <= 0 || n > 100) return 'Rate must be a percentage between 0 and 100';
+                          return true;
+                        }
+                      })}
                     />
 
                     {fields.length > 1 && (
@@ -420,8 +565,9 @@ const OrganizationForm = ({ initialData = {}, onSubmit, loading = false }) => {
                     <Input
                       label="POC Name"
                       placeholder="e.g. John Doe"
+                      required
                       error={errors.pocs?.[index]?.poc_name?.message}
-                      {...register(`pocs.${index}.poc_name`)}
+                      {...register(`pocs.${index}.poc_name`, { required: 'POC name is required' })}
                     />
                   </div>
 
@@ -440,6 +586,7 @@ const OrganizationForm = ({ initialData = {}, onSubmit, loading = false }) => {
                     <Input
                       label="POC Contact"
                       placeholder="Phone number"
+                      required
                       icon={Phone}
                       type="tel"
                       inputMode="numeric"
@@ -448,8 +595,9 @@ const OrganizationForm = ({ initialData = {}, onSubmit, loading = false }) => {
                       onPaste={(e) => { const paste = e.clipboardData.getData('text'); if (!/^\d+$/.test(paste)) e.preventDefault(); }}
                       error={errors.pocs?.[index]?.poc_contact?.message}
                       {...register(`pocs.${index}.poc_contact`, {
+                        required: 'POC contact is required',
                         validate: (val) => {
-                          if (!val) return true;
+                          if (!val) return 'POC contact is required';
                           const code = getValues(`pocs.${index}.poc_country_code`) || '+91';
                           const rules = getPhoneValidationRules(code);
                           if (String(val).trim().length < rules.minLength.value || String(val).trim().length > rules.maxLength) {
@@ -466,10 +614,12 @@ const OrganizationForm = ({ initialData = {}, onSubmit, loading = false }) => {
                       label="POC Email ID"
                       type="email"
                       placeholder="e.g. poc@company.com"
+                      required
                       icon={Mail}
                       error={errors.pocs?.[index]?.poc_email_id?.message}
                       {...register(`pocs.${index}.poc_email_id`, {
-                        validate: (val) => !val || validateEmail(val)
+                        required: 'POC email is required',
+                        validate: (val) => (val && validateEmail(val)) || 'Enter a valid email'
                       })}
                     />
 

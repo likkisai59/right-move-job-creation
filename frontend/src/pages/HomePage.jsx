@@ -1,44 +1,28 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   Briefcase,
   Users,
   CalendarCheck,
   LayoutGrid,
+  Building2,
+  ShieldCheck,
   ArrowRight,
   Network,
   Calendar,
-  ShieldCheck,
   Info,
   Megaphone,
   ChevronLeft,
   ChevronRight,
+  Cake,
+  PartyPopper,
 } from 'lucide-react';
 import PageContainer from '../components/layout/PageContainer';
-import { getCurrentEmployee } from '../api/authApi';
+import { getCurrentEmployee, checkPermission } from '../api/authApi';
+import { fetchHRCalendar } from '../api/hrCalendarApi';
+import { fetchEmployees } from '../api/employeesApi';
 
-const BANNERS = [
-  {
-    tag: 'Company Update',
-    title: 'Welcome to Right Move CRM',
-    subtitle: 'Your central workspace for recruitment and HR operations.',
-    eventTag: 'Upcoming Event',
-    eventDate: '16',
-    eventMonth: 'DEC',
-    eventTitle: 'Quarterly HR & Ops Sync',
-    eventRange: '16 Dec – 20 Dec 2026',
-  },
-  {
-    tag: 'HR Announcement',
-    title: 'HR Central is Now Live',
-    subtitle: 'Manage employee master data, onboarding checklists, and exits in one place.',
-    eventTag: 'Reminder',
-    eventDate: '25',
-    eventMonth: 'DEC',
-    eventTitle: 'Year-End Holiday',
-    eventRange: '25 Dec 2026',
-  },
-];
+const MONTHS_SHORT = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
 
 const HomePage = () => {
   const navigate = useNavigate();
@@ -49,11 +33,133 @@ const HomePage = () => {
   const hour = new Date().getHours();
   const greeting = hour < 12 ? 'Good Morning' : hour < 17 ? 'Good Afternoon' : 'Good Evening';
 
+  const [calendarEvents, setCalendarEvents] = useState([]);
+  const [employeesList, setEmployeesList] = useState([]);
+
+  // ── Rotating banner: upcoming events/holidays + DOJ/DOB anniversaries ──
+  const banners = useMemo(() => {
+    const today = new Date();
+    const items = [];
+
+    calendarEvents.forEach((ev) => {
+      if (!ev.event_date) return;
+      const d = new Date(ev.event_date + 'T00:00:00');
+      if (d >= new Date(today.toDateString()) && items.length < 12) {
+        items.push({
+          tag: ev.event_type === 'fixed_leave' || ev.event_type === 'optional_leave' ? 'Holiday' : ev.event_type === 'festival' ? 'Festival' : 'Upcoming Event',
+          title: ev.title,
+          subtitle: ev.description || '',
+          eventDate: String(d.getDate()).padStart(2, '0'),
+          eventMonth: MONTHS_SHORT[d.getMonth()],
+          eventRange: `${d.getDate()} ${MONTHS_SHORT[d.getMonth()]} ${d.getFullYear()}`,
+          accent: 'purple',
+        });
+      }
+    });
+
+    // Cyclic DOJ / DOB display for the next 45 days
+    const in45 = new Date(today.getTime() + 45 * 24 * 60 * 60 * 1000);
+    employeesList.forEach((emp) => {
+      if (emp.status !== 'Active') return;
+      const name = `${emp.firstName || ''} ${emp.lastName || ''}`.trim();
+      if (emp.dateOfJoining) {
+        const doj = new Date(emp.dateOfJoining + 'T00:00:00');
+        const anniv = new Date(today.getFullYear(), doj.getMonth(), doj.getDate());
+        if (anniv < today) anniv.setFullYear(today.getFullYear() + 1);
+        if (anniv >= new Date(today.toDateString()) && anniv <= in45) {
+          const years = anniv.getFullYear() - doj.getFullYear();
+          items.push({
+            tag: 'Work Anniversary',
+            title: `${name} — ${years} year${years === 1 ? '' : 's'} at RIGHT MOVE`,
+            subtitle: `Date of Joining: ${emp.dateOfJoining}`,
+            eventDate: String(anniv.getDate()).padStart(2, '0'),
+            eventMonth: MONTHS_SHORT[anniv.getMonth()],
+            eventRange: `${anniv.getDate()} ${MONTHS_SHORT[anniv.getMonth()]} ${anniv.getFullYear()}`,
+            accent: 'blue',
+          });
+        }
+      }
+      if (emp.dateOfBirth) {
+        const dob = new Date(emp.dateOfBirth + 'T00:00:00');
+        const bday = new Date(today.getFullYear(), dob.getMonth(), dob.getDate());
+        if (bday < new Date(today.toDateString())) bday.setFullYear(today.getFullYear() + 1);
+        if (bday <= in45) {
+          items.push({
+            tag: 'Birthday',
+            title: `Happy Birthday ${name}!`,
+            subtitle: '',
+            eventDate: String(bday.getDate()).padStart(2, '0'),
+            eventMonth: MONTHS_SHORT[bday.getMonth()],
+            eventRange: `${bday.getDate()} ${MONTHS_SHORT[bday.getMonth()]} ${bday.getFullYear()}`,
+            accent: 'rose',
+          });
+        }
+      }
+    });
+
+    return items.slice(0, 12);
+  }, [calendarEvents, employeesList]);
+
+  useEffect(() => {
+    fetchHRCalendar(new Date().getFullYear())
+      .then((res) => setCalendarEvents(res?.data || []))
+      .catch(() => {});
+    fetchEmployees({ status: 'Active' })
+      .then((res) => setEmployeesList(res?.data || []))
+      .catch(() => {});
+  }, []);
+
+  // Auto-rotate the banner every 6 seconds
+  useEffect(() => {
+    if (banners.length <= 1) return undefined;
+    const timer = setInterval(() => {
+      setBannerIdx((prev) => (prev + 1) % banners.length);
+    }, 6000);
+    return () => clearInterval(timer);
+  }, [banners.length]);
+
+  const showFallbackBanner = banners.length === 0;
+  const activeBanners = showFallbackBanner
+    ? [{
+        tag: 'Company Update',
+        title: 'Welcome to Right Move CRM',
+        subtitle: 'Your central workspace for recruitment and HR operations.',
+        eventDate: String(new Date().getDate()).padStart(2, '0'),
+        eventMonth: MONTHS_SHORT[new Date().getMonth()],
+        eventTitle: 'Have a great day at work!',
+        eventRange: `${new Date().getDate()} ${MONTHS_SHORT[new Date().getMonth()]} ${new Date().getFullYear()}`,
+      }]
+    : banners;
+  const banner = activeBanners[Math.min(bannerIdx, activeBanners.length - 1)];
+
+  const canAdminCentral = checkPermission('view_admin_central');
+
+  // Admin Modules — quick access cards (Home, Organisation, Job, Candidate, Admin Central, RMEP)
   const mainModules = [
+    {
+      title: 'Home',
+      description: 'Access company information and resources and more.',
+      cta: 'Go to Home',
+      icon: LayoutGrid,
+      gradient: 'from-slate-50 to-blue-50 border-slate-100',
+      iconBg: 'bg-slate-700 text-white',
+      ctaColor: 'text-slate-700',
+      path: '/home',
+    },
+    {
+      title: 'Organisation',
+      description: 'View and manage organization structure and information.',
+      cta: 'Go to Organisation',
+      icon: Building2,
+      gradient: 'from-cyan-50 to-sky-50 border-cyan-100',
+      iconBg: 'bg-cyan-600 text-white',
+      ctaColor: 'text-cyan-600',
+      path: '/organizations',
+    },
     {
       title: 'Jobs',
       description: 'Explore all job openings across the company.',
-      cta: 'View Jobs',
+      cta: 'Go to Jobs',
       icon: Briefcase,
       gradient: 'from-blue-50 to-indigo-50 border-blue-100',
       iconBg: 'bg-blue-600 text-white',
@@ -61,9 +167,9 @@ const HomePage = () => {
       path: '/jobs',
     },
     {
-      title: 'Candidates',
-      description: 'Access our talent pool and track candidates.',
-      cta: 'View Candidates',
+      title: 'Candidate',
+      description: 'Track and manage candidates, interviews and pipeline.',
+      cta: 'Go to Candidate',
       icon: Users,
       gradient: 'from-purple-50 to-fuchsia-50 border-purple-100',
       iconBg: 'bg-purple-600 text-white',
@@ -72,35 +178,57 @@ const HomePage = () => {
     },
     {
       title: 'RMEP',
-      description: 'Your personal workspace for attendance, leave and more.',
+      description: 'Access your personal workspace for leave and services.',
       cta: 'Go to RMEP',
       icon: CalendarCheck,
       gradient: 'from-emerald-50 to-teal-50 border-emerald-100',
       iconBg: 'bg-emerald-600 text-white',
       ctaColor: 'text-emerald-600',
-      path: '/attendance',
-    },
-    {
-      title: 'HR Central',
-      description: 'Manage employee data, HR activities and insights.',
-      cta: 'Open HR Central',
-      icon: LayoutGrid,
-      gradient: 'from-amber-50 to-orange-50 border-amber-100',
-      iconBg: 'bg-amber-500 text-white',
-      ctaColor: 'text-amber-600',
-      path: '/hr-central',
+      path: '/attendance/portal',
     },
   ];
 
+  // Admin Central access displayed according to the user's permissions
+  if (canAdminCentral) {
+    mainModules.push({
+      title: 'Admin Central',
+      description: 'Manage employee data, tickets, inventory and reports.',
+      cta: 'Go to Admin Central',
+      icon: ShieldCheck,
+      gradient: 'from-rose-50 to-red-50 border-rose-100',
+      iconBg: 'bg-rose-600 text-white',
+      ctaColor: 'text-rose-600',
+      path: '/admin-central',
+    });
+  }
+
   const resources = [
     {
-      title: 'Company Hierarchy',
-      description: 'View organisation structure and reporting managers.',
+      title: 'About RM',
+      description: 'Company information, vision and mission.',
+      cta: 'Learn More',
+      icon: Info,
+      iconBg: 'bg-amber-50 text-amber-600',
+      ctaColor: 'text-amber-600',
+      path: '/about-company',
+    },
+    {
+      title: 'RM Family',
+      description: 'The RIGHT MOVE organisation hierarchy.',
       cta: 'Explore',
       icon: Network,
       iconBg: 'bg-blue-50 text-blue-600',
       ctaColor: 'text-blue-600',
-      path: '/employees',
+      path: '/rm-family',
+    },
+    {
+      title: 'RM Policies & NDA',
+      description: 'Access company policies and NDA documents.',
+      cta: 'View Policies',
+      icon: ShieldCheck,
+      iconBg: 'bg-purple-50 text-purple-600',
+      ctaColor: 'text-purple-600',
+      path: '/hr-policies',
     },
     {
       title: 'Company Calendar',
@@ -111,45 +239,51 @@ const HomePage = () => {
       ctaColor: 'text-emerald-600',
       path: '/company-calendar',
     },
-    {
-      title: 'HR Policies & NDA',
-      description: 'Access company policies and NDA documents.',
-      cta: 'View Policies',
-      icon: ShieldCheck,
-      iconBg: 'bg-purple-50 text-purple-600',
-      ctaColor: 'text-purple-600',
-      path: '/hr-policies',
-    },
-    {
-      title: 'About Company',
-      description: 'Know more about RIGHT MOVE – our vision, values and journey.',
-      cta: 'Learn More',
-      icon: Info,
-      iconBg: 'bg-amber-50 text-amber-600',
-      ctaColor: 'text-amber-600',
-      path: '/about-company',
-    },
   ];
 
-  const banner = BANNERS[bannerIdx];
+  const accentStyles = {
+    purple: { tag: 'bg-purple-600 text-white', icon: Megaphone, iconWrap: 'bg-purple-100 text-purple-600' },
+    blue: { tag: 'bg-blue-600 text-white', icon: PartyPopper, iconWrap: 'bg-blue-100 text-blue-600' },
+    rose: { tag: 'bg-rose-600 text-white', icon: Cake, iconWrap: 'bg-rose-100 text-rose-600' },
+  };
+  const accent = accentStyles[banner.accent] || accentStyles.purple;
+  const AccentIcon = accent.icon;
 
   return (
     <PageContainer>
       <div className="space-y-7">
         {/* Greeting Header */}
-        <div className="rounded-2xl bg-gradient-to-r from-sky-50 via-blue-50 to-indigo-100 border border-blue-100 p-6">
-          <h1 className="text-2xl font-bold text-slate-900">
+        <div className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-sky-50 via-blue-50 to-indigo-100 border border-blue-100 p-6">
+          {/* Decorative RIGHT MOVE flag illustration (top-right) */}
+          <div className="absolute right-6 top-4 hidden lg:flex items-end gap-3 opacity-90 pointer-events-none">
+            <div className="flex flex-col items-center">
+              <div className="relative">
+                <div className="w-14 h-9 rounded-md bg-gradient-to-br from-blue-600 to-indigo-600 shadow-md flex items-center justify-center">
+                  <span className="text-[9px] font-extrabold text-white tracking-wide">RIGHT MOVE</span>
+                </div>
+                <div className="w-0.5 h-10 bg-slate-400 ml-auto mr-2"></div>
+              </div>
+            </div>
+            <div className="flex -space-x-1.5 mb-1">
+              <div className="w-6 h-6 rounded-full bg-blue-200 border-2 border-white"></div>
+              <div className="w-6 h-6 rounded-full bg-indigo-200 border-2 border-white"></div>
+              <div className="w-6 h-6 rounded-full bg-sky-200 border-2 border-white"></div>
+              <div className="w-6 h-6 rounded-full bg-cyan-200 border-2 border-white"></div>
+            </div>
+          </div>
+
+          <h1 className="text-2xl font-bold text-slate-900 relative">
             {greeting}, {firstName}!
           </h1>
-          <p className="text-sm text-slate-600 mt-1">
+          <p className="text-sm text-slate-600 mt-1 relative max-w-xl">
             Welcome to RIGHT MOVE CRM. Your central workspace for recruitment and HR operations.
           </p>
 
-          {/* Company Update & Upcoming Event Carousel */}
+          {/* Rotating banner — upcoming events, holidays, DOJ & DOB highlights */}
           <div className="mt-5 bg-white/90 backdrop-blur rounded-xl border border-blue-100 p-4 flex flex-col md:flex-row items-center justify-between gap-4 shadow-sm">
             <button
               type="button"
-              onClick={() => setBannerIdx((prev) => (prev - 1 + BANNERS.length) % BANNERS.length)}
+              onClick={() => setBannerIdx((prev) => (prev - 1 + activeBanners.length) % activeBanners.length)}
               className="p-1.5 rounded-full hover:bg-slate-100 text-slate-500 hidden md:flex"
               aria-label="Previous"
             >
@@ -158,15 +292,15 @@ const HomePage = () => {
 
             <div className="flex-1 flex flex-col md:flex-row items-start md:items-center justify-between gap-4 w-full">
               <div className="flex items-center gap-3">
-                <div className="w-11 h-11 rounded-xl bg-blue-100 text-blue-600 flex items-center justify-center shrink-0">
-                  <Megaphone size={22} />
+                <div className={`w-11 h-11 rounded-xl ${accent.iconWrap} flex items-center justify-center shrink-0`}>
+                  <AccentIcon size={22} />
                 </div>
                 <div>
-                  <span className="inline-block text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-blue-600 text-white">
+                  <span className={`inline-block text-[11px] font-semibold px-2.5 py-0.5 rounded-full ${accent.tag}`}>
                     {banner.tag}
                   </span>
                   <h3 className="text-sm font-bold text-slate-900 mt-1">{banner.title}</h3>
-                  <p className="text-xs text-slate-500">{banner.subtitle}</p>
+                  {banner.subtitle && <p className="text-xs text-slate-500">{banner.subtitle}</p>}
                 </div>
               </div>
 
@@ -178,10 +312,10 @@ const HomePage = () => {
                   <span className="text-[10px] font-semibold text-red-600 uppercase">{banner.eventMonth}</span>
                 </div>
                 <div>
-                  <span className="inline-block text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-purple-600 text-white">
-                    {banner.eventTag}
+                  <span className="inline-block text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-red-500 text-white">
+                    Save the Date
                   </span>
-                  <h3 className="text-sm font-bold text-slate-900 mt-1">{banner.eventTitle}</h3>
+                  <h3 className="text-sm font-bold text-slate-900 mt-1">{banner.eventTitle || banner.eventRange}</h3>
                   <p className="text-xs text-slate-500">{banner.eventRange}</p>
                 </div>
               </div>
@@ -189,21 +323,36 @@ const HomePage = () => {
 
             <button
               type="button"
-              onClick={() => setBannerIdx((prev) => (prev + 1) % BANNERS.length)}
+              onClick={() => setBannerIdx((prev) => (prev + 1) % activeBanners.length)}
               className="p-1.5 rounded-full hover:bg-slate-100 text-slate-500 hidden md:flex"
               aria-label="Next"
             >
               <ChevronRight size={18} />
             </button>
           </div>
+
+          {/* Carousel dots */}
+          {activeBanners.length > 1 && (
+            <div className="flex items-center justify-center gap-1.5 mt-3">
+              {activeBanners.map((_, i) => (
+                <button
+                  key={i}
+                  type="button"
+                  onClick={() => setBannerIdx(i)}
+                  aria-label={`Slide ${i + 1}`}
+                  className={`h-1.5 rounded-full transition-all ${i === bannerIdx ? 'w-5 bg-blue-600' : 'w-1.5 bg-slate-300 hover:bg-slate-400'}`}
+                />
+              ))}
+            </div>
+          )}
         </div>
 
-        {/* Main Modules */}
+        {/* Admin Modules */}
         <div>
           <h2 className="text-base font-bold text-slate-900 border-l-4 border-blue-600 pl-2.5 mb-4">
-            Main Modules
+            Admin Modules
           </h2>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-4">
             {mainModules.map((mod) => {
               const Icon = mod.icon;
               return (

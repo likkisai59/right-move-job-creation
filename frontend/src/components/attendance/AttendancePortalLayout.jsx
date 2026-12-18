@@ -47,6 +47,7 @@ const AttendancePortalLayout = () => {
       { name: 'Leave Management', path: '/attendance/portal/leaves', icon: ClipboardList },
       { name: 'Attendance Status', path: '/attendance/portal/status', icon: PieChart },
       { name: 'Tickets', path: '/attendance/portal/tickets', icon: CheckSquare },
+      { name: 'My Profile', path: '/attendance/portal/profile', icon: UserCircle },
     ];
 
     const allowedRoles = ['leader', 'admin_user', 'admin_admin', 'super_admin'];

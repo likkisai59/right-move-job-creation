@@ -45,6 +45,9 @@ from app.models import ticket  # noqa: F401
 from app.models import optional_holiday  # noqa: F401
 from app.models import employee_optional_holiday  # noqa: F401
 from app.models import system_setting  # noqa: F401
+from app.models import inventory as inventory_model  # noqa: F401
+from app.models import admin_todo as admin_todo_model  # noqa: F401
+from app.models import daily_tracker as daily_tracker_model  # noqa: F401
 
 # Import routers
 from app.routes import jobs
@@ -65,6 +68,9 @@ from app.routes import exit_type as exit_type_router
 from app.routes import leave_types as leave_types_router
 from app.routes import accounts as accounts_router
 from app.routes import media as media_router
+from app.routes import inventory as inventory_router
+from app.routes import admin_todo as admin_todo_router
+from app.routes import daily_tracker as daily_tracker_router
 
 # ── Lifespan: runs once on startup ────────────────────────────
 @asynccontextmanager
@@ -74,6 +80,14 @@ async def lifespan(app: FastAPI):
     In production, replace with Alembic migrations.
     """
     Base.metadata.create_all(bind=engine)
+
+    # Add newly introduced columns to existing tables (lightweight auto-migration)
+    from app.utils.migrations import ensure_new_columns
+    try:
+        ensure_new_columns(engine)
+    except Exception as mig_exc:
+        logger.warning(f"⚠️ Auto-migration check failed: {mig_exc}")
+
     logger.info(f"[*] Database tables ready - {settings.APP_NAME} started")
     
     # Auto-seed default designations, business units, and work modes if empty
@@ -238,6 +252,9 @@ app.include_router(tickets_router.router)
 app.include_router(settings_router.router)
 app.include_router(notifications_router.router)
 app.include_router(media_router.router, prefix="/api/media", tags=["Media"])
+app.include_router(inventory_router.router)
+app.include_router(admin_todo_router.router)
+app.include_router(daily_tracker_router.router)
 
 # ── Static Files ──────────────────────────────────────────────
 # Ensure uploads directory exists
