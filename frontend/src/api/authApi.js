@@ -210,7 +210,7 @@ export const SYSTEM_ROLE_PERMISSIONS = {
 // ── Single Source of Truth for Navigation Access ────────────────
 export const ROLE_NAVIGATION_ACCESS = {
     super_admin: ['Home', 'Dashboard', 'Jobs', 'Candidates', 'Organizations', 'Employees', 'RMEP', 'Accounts', 'Settings', 'Admin Central', 'HR Central'],
-    admin_admin: ['Home', 'Dashboard', 'Jobs', 'Candidates', 'Organizations', 'Employees', 'RMEP', 'Accounts', 'Settings', 'Admin Central', 'HR Central'],
+    admin_admin: ['Home', 'Dashboard', 'Jobs', 'Candidates', 'Organizations', 'Employees', 'RMEP', 'Accounts', 'Settings', 'Admin Central'],
     admin_user: ['Home', 'Dashboard', 'Organizations', 'Employees', 'RMEP', 'Admin Central'],
     hr: ['Home', 'Dashboard', 'Jobs', 'Candidates', 'Employees', 'RMEP', 'HR Central', 'Admin Central'],
     leader: ['Home', 'Dashboard', 'Jobs', 'Candidates', 'RMEP'],
@@ -227,7 +227,7 @@ export const hasNavPermission = (navLabel, customRole = null) => {
     if (role === 'super_admin') return true;
     const allowedNavs = ROLE_NAVIGATION_ACCESS[role] || [];
     if (navLabel === 'HR Central') {
-        return allowedNavs.includes('HR Central') || allowedNavs.includes('Employees');
+        return allowedNavs.includes('HR Central');
     }
     if (navLabel === 'Admin Central') {
         // Admin Central access displayed according to the user's permissions

@@ -5,6 +5,7 @@ import Input from '../common/Input';
 import Select from '../common/Select';
 import SearchableSelect from '../common/SearchableSelect';
 import Button from '../common/Button';
+import HROnboardingChecklist from './HROnboardingChecklist';
 import {
   EMPLOYEE_STATUS_OPTIONS,
   EMPLOYEE_EXIT_TYPES,
@@ -655,6 +656,19 @@ const EmployeeForm = ({ initialData, onSubmit, onCancel, isSubmitting }) => {
         >
           ADMIN
         </button>
+        <button
+          type="button"
+          onClick={() => {
+            setStep(4);
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+          }}
+          className={`px-5 py-2 text-xs font-bold uppercase tracking-wider rounded-xl transition-all duration-200 transform hover:scale-[1.02] active:scale-[0.98] border ${step === 4
+            ? 'bg-blue-600 border-blue-600 text-white shadow-md shadow-blue-200'
+            : 'bg-white border-gray-200 text-gray-500 hover:text-gray-700 hover:bg-gray-50'
+            }`}
+        >
+          HR Onboarding Checklist
+        </button>
       </div>
 
       {step === 1 && (
@@ -700,6 +714,7 @@ const EmployeeForm = ({ initialData, onSubmit, onCancel, isSubmitting }) => {
             <Select
               label="Blood Group"
               options={EMPLOYEE_BLOOD_GROUP_OPTIONS}
+              required
               {...register('bloodGroup')}
               disabled={isHrDisabled}
             />
@@ -811,7 +826,7 @@ const EmployeeForm = ({ initialData, onSubmit, onCancel, isSubmitting }) => {
             </div>
 
             <div className="flex flex-col gap-1.5">
-              <label className="text-sm font-medium text-gray-700">Emergency Contact Number (Office)</label>
+              <label className="text-sm font-medium text-gray-700">Emergency Contact Number (Office) <span className="text-red-500">*</span></label>
               <div className="flex gap-2">
                 <div className="w-28">
                   <Select
@@ -848,6 +863,7 @@ const EmployeeForm = ({ initialData, onSubmit, onCancel, isSubmitting }) => {
             <Input
               label="Medical Condition (If Any)"
               placeholder="e.g. Asthma, Diabetes (Optional)"
+              required
               error={errors.medicalCondition?.message}
               {...register('medicalCondition', {
                 pattern: { value: /^(?!\d+$)[A-Za-z0-9\s&.,'()-]+$/, message: 'Medical condition cannot be purely numeric' }
@@ -877,6 +893,7 @@ const EmployeeForm = ({ initialData, onSubmit, onCancel, isSubmitting }) => {
               render={({ field }) => (
                 <FormFileUpload
                   label="Aadhar Card"
+                  required
 value={field.value}
                   onChange={field.onChange}
                   error={errors.aadharUrl?.message}
@@ -908,6 +925,7 @@ value={field.value}
               render={({ field }) => (
                 <FormFileUpload
                   label="PAN Card"
+                  required
 value={field.value}
                   onChange={field.onChange}
                   error={errors.panUrl?.message}
@@ -964,6 +982,7 @@ value={field.value}
               render={({ field }) => (
                 <FormFileUpload
                   label="Front facing Photo"
+                  required
 value={field.value}
                   onChange={field.onChange}
                   error={errors.photoUrl?.message}
@@ -1272,6 +1291,35 @@ value={field.value}
           )}
         </div>
       </div>
+
+      {step === 4 && (
+        <div className="mt-6 space-y-6">
+          <HROnboardingChecklist
+            checklistValue={watch('onboarding_checklist') || watch('onboardingChecklist') || ''}
+            onChecklistChange={(val) => {
+              setValue('onboarding_checklist', val, { shouldDirty: true });
+              setValue('onboardingChecklist', val, { shouldDirty: true });
+            }}
+            cocValue={watch('code_of_conduct_form') || watch('codeOfConductForm') || ''}
+            onCocChange={(val) => {
+              setValue('code_of_conduct_form', val, { shouldDirty: true });
+              setValue('codeOfConductForm', val, { shouldDirty: true });
+            }}
+            readOnly={isHrDisabled}
+          />
+          <div className="flex justify-end">
+            <Button
+              type="button"
+              variant="primary"
+              onClick={handleHrSubmit}
+              loading={isSubmitting}
+              disabled={isHrDisabled || isSubmitting}
+            >
+              {isEditing ? 'Save Changes' : 'Save Onboarding Checklist'}
+            </Button>
+          </div>
+        </div>
+      )}
 
     </form>
   );
