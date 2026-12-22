@@ -18,7 +18,7 @@ import {
   PartyPopper,
 } from 'lucide-react';
 import PageContainer from '../components/layout/PageContainer';
-import { getCurrentEmployee, checkPermission } from '../api/authApi';
+import { getCurrentEmployee, checkPermission, hasNavPermission } from '../api/authApi';
 import { fetchHRCalendar } from '../api/hrCalendarApi';
 import { fetchEmployees } from '../api/employeesApi';
 
@@ -101,7 +101,8 @@ const HomePage = () => {
   }, [calendarEvents, employeesList]);
 
   useEffect(() => {
-    fetchHRCalendar(new Date().getFullYear())
+    const now = new Date();
+    fetchHRCalendar(now.getFullYear(), now.getMonth() + 1)
       .then((res) => setCalendarEvents(res?.data || []))
       .catch(() => {});
     fetchEmployees({ status: 'Active' })
@@ -134,10 +135,11 @@ const HomePage = () => {
 
   const canAdminCentral = checkPermission('view_admin_central');
 
-  // Admin Modules — quick access cards (Home, Organisation, Job, Candidate, Admin Central, RMEP)
+  // Modules — quick access cards filtered by user's system_role
   const mainModules = [
     {
       title: 'Home',
+      navLabel: 'Home',
       description: 'Access company information and resources and more.',
       cta: 'Go to Home',
       icon: LayoutGrid,
@@ -148,6 +150,7 @@ const HomePage = () => {
     },
     {
       title: 'Organisation',
+      navLabel: 'Organizations',
       description: 'View and manage organization structure and information.',
       cta: 'Go to Organisation',
       icon: Building2,
@@ -158,6 +161,7 @@ const HomePage = () => {
     },
     {
       title: 'Jobs',
+      navLabel: 'Jobs',
       description: 'Explore all job openings across the company.',
       cta: 'Go to Jobs',
       icon: Briefcase,
@@ -168,6 +172,7 @@ const HomePage = () => {
     },
     {
       title: 'Candidate',
+      navLabel: 'Candidates',
       description: 'Track and manage candidates, interviews and pipeline.',
       cta: 'Go to Candidate',
       icon: Users,
@@ -178,6 +183,7 @@ const HomePage = () => {
     },
     {
       title: 'RMEP',
+      navLabel: 'RMEP',
       description: 'Access your personal workspace for leave and services.',
       cta: 'Go to RMEP',
       icon: CalendarCheck,
@@ -186,12 +192,9 @@ const HomePage = () => {
       ctaColor: 'text-emerald-600',
       path: '/attendance/portal',
     },
-  ];
-
-  // Admin Central access displayed according to the user's permissions
-  if (canAdminCentral) {
-    mainModules.push({
+    {
       title: 'Admin Central',
+      navLabel: 'Admin Central',
       description: 'Manage employee data, tickets, inventory and reports.',
       cta: 'Go to Admin Central',
       icon: ShieldCheck,
@@ -199,8 +202,19 @@ const HomePage = () => {
       iconBg: 'bg-rose-600 text-white',
       ctaColor: 'text-rose-600',
       path: '/admin-central',
-    });
-  }
+    },
+    {
+      title: 'HR Central',
+      navLabel: 'HR Central',
+      description: 'Manage employees, HR calendar, policies and HR operations.',
+      cta: 'Go to HR Central',
+      icon: Users,
+      gradient: 'from-indigo-50 to-blue-50 border-indigo-100',
+      iconBg: 'bg-indigo-600 text-white',
+      ctaColor: 'text-indigo-600',
+      path: '/hr-central',
+    },
+  ].filter((mod) => hasNavPermission(mod.navLabel));
 
   const resources = [
     {

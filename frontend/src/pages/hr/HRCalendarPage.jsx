@@ -66,7 +66,12 @@ const HRCalendarPage = ({ readOnly = false }) => {
     setLoading(true);
     try {
       const res = await fetchHRCalendar(year, month);
-      setEvents(res.data || []);
+      const data = res.data || [];
+      setEvents(
+        readOnly
+          ? data.filter((ev) => ev.event_type === 'festival' || ev.event_type === 'event')
+          : data
+      );
     } catch (err) {
       console.error('Failed to load HR Calendar:', err);
     } finally {

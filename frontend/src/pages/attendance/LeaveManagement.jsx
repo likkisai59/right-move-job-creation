@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
-import { ClipboardList, Plus, Clock, CheckCircle2, XCircle, Calendar, ShieldAlert } from 'lucide-react';
+import { ClipboardList, Plus, Clock, CheckCircle2, XCircle, Calendar, ShieldAlert, ChevronLeft, ChevronRight } from 'lucide-react';
 import { applyLeave, getLeaveHistory, getLeaveConfig, selectOptionalHoliday } from '../../api/attendanceApi';
+import { fetchHRCalendar } from '../../api/hrCalendarApi';
 import { fetchLeaveTypes } from '../../api/leaveTypesApi';
 import { formatDate } from '../../utils/formatters';
 import { getCurrentEmployee } from '../../api/authApi';
@@ -16,6 +17,11 @@ const LeaveManagement = () => {
   const [maxOptionalHolidays, setMaxOptionalHolidays] = useState(2);
   const [pendingOptionalHolidays, setPendingOptionalHolidays] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [rmCalendarEvents, setRmCalendarEvents] = useState([]);
+  const [calDate, setCalDate] = useState(() => {
+    const now = new Date();
+    return { year: now.getFullYear(), month: now.getMonth() + 1 };
+  });
   const [error, setError] = useState('');
   const [successMsg, setSuccessMsg] = useState('');
   const [leaveTypes, setLeaveTypes] = useState([]);
@@ -65,6 +71,16 @@ const LeaveManagement = () => {
   useEffect(() => {
     fetchLeavesAndConfig();
   }, [employeeId]);
+
+  useEffect(() => {
+    const allowedTypes = ['festival', 'event', 'fixed_leave', 'optional_leave'];
+    fetchHRCalendar(calDate.year, calDate.month)
+      .then((res) => {
+        const data = res?.data || [];
+        setRmCalendarEvents(data.filter((ev) => allowedTypes.includes(ev.event_type)));
+      })
+      .catch(() => setRmCalendarEvents([]));
+  }, [calDate.year, calDate.month]);
 
   const calculateDays = (start, end) => {
     const s = new Date(start);
@@ -515,43 +531,99 @@ const LeaveManagement = () => {
         </div>
       )}
 
-      {/* Holiday Calendar */}
+      {/* Holiday Calendar (Company Calendar: Events/Festivals, Fixed & Optional Leaves only) */}
       {!loading && (
         <div className="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
-          <div className="px-6 py-4 border-b border-gray-100 bg-gray-50/50 flex items-center justify-between">
-            <h3 className="text-sm font-bold text-gray-700 flex items-center gap-1.5">
-              <Calendar size={18} className="text-blue-600" />
-              Holiday Calendar
-            </h3>
-            <span className="text-[10px] text-gray-400 font-medium">Organization-wide holiday calendar</span>
+          <div className="px-6 py-4 border-b border-gray-100 bg-gray-50/50 flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h3 className="text-sm font-bold text-gray-700 flex items-center gap-1.5">
+                <Calendar size={18} className="text-blue-600" />
+                Holiday Calendar
+              </h3>
+              <span className="text-[10px] text-gray-400 font-medium">
+                Events / Festivals, Fixed &amp; Optional Leaves
+              </span>
+            </div>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() =>
+                  setCalDate((prev) =>
+                    prev.month === 1
+                      ? { year: prev.year - 1, month: 12 }
+                      : { year: prev.year, month: prev.month - 1 }
+                  )
+                }
+                className="p-1.5 rounded-lg border border-gray-200 hover:bg-white text-gray-600"
+              >
+                <ChevronLeft size={14} />
+              </button>
+              <span className="text-xs font-bold text-gray-700 min-w-[110px] text-center">
+                {new Date(calDate.year, calDate.month - 1).toLocaleString('en-US', {
+                  month: 'long',
+                  year: 'numeric',
+                })}
+              </span>
+              <button
+                type="button"
+                onClick={() =>
+                  setCalDate((prev) =>
+                    prev.month === 12
+                      ? { year: prev.year + 1, month: 1 }
+                      : { year: prev.year, month: prev.month + 1 }
+                  )
+                }
+                className="p-1.5 rounded-lg border border-gray-200 hover:bg-white text-gray-600"
+              >
+                <ChevronRight size={14} />
+              </button>
+            </div>
           </div>
 
-          {holidays.length === 0 ? (
+          {rmCalendarEvents.length === 0 ? (
             <div className="p-8 text-center text-gray-400 text-xs font-semibold">
-              No holidays configured yet.
+              No events, festivals, or leaves scheduled for this month.
             </div>
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full text-left border-collapse">
                 <thead>
                   <tr className="bg-gray-50 border-b border-gray-100 text-gray-500 text-[10px] font-bold uppercase tracking-widest">
-                    <th className="px-6 py-3">Holiday Name</th>
+                    <th className="px-6 py-3">Holiday / Event</th>
+                    <th className="px-6 py-3">Type</th>
                     <th className="px-6 py-3 text-right">Date</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-gray-50">
-                  {holidays.map((h, idx) => (
-                    <tr key={idx} className="hover:bg-gray-50/50 transition-colors">
-                      <td className="px-6 py-4">
-                        <p className="font-bold text-gray-700 text-sm">{h.name}</p>
-                      </td>
-                      <td className="px-6 py-4 text-right">
-                        <p className="text-xs font-bold text-gray-500">
-                          {formatDate(h.date)}
-                        </p>
-                      </td>
-                    </tr>
-                  ))}
+                  {rmCalendarEvents.map((ev, idx) => {
+                    const typeLabels = {
+                      festival: { label: 'Festival', cls: 'bg-purple-50 text-purple-700 border-purple-200' },
+                      event: { label: 'Event', cls: 'bg-indigo-50 text-indigo-700 border-indigo-200' },
+                      fixed_leave: { label: 'Fixed Leave', cls: 'bg-rose-50 text-rose-700 border-rose-200' },
+                      optional_leave: { label: 'Optional Leave', cls: 'bg-teal-50 text-teal-700 border-teal-200' },
+                    };
+                    const badge = typeLabels[ev.event_type] || typeLabels.event;
+                    return (
+                      <tr key={ev.id || idx} className="hover:bg-gray-50/50 transition-colors">
+                        <td className="px-6 py-4">
+                          <p className="font-bold text-gray-700 text-sm">{ev.title}</p>
+                          {ev.description && (
+                            <p className="text-xs text-gray-400 mt-0.5">{ev.description}</p>
+                          )}
+                        </td>
+                        <td className="px-6 py-4">
+                          <span className={`inline-flex px-2 py-0.5 rounded-full text-[11px] font-semibold border ${badge.cls}`}>
+                            {badge.label}
+                          </span>
+                        </td>
+                        <td className="px-6 py-4 text-right">
+                          <p className="text-xs font-bold text-gray-500">
+                            {formatDate(ev.event_date)}
+                          </p>
+                        </td>
+                      </tr>
+                    );
+                  })}
                 </tbody>
               </table>
             </div>

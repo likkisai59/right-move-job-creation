@@ -212,7 +212,7 @@ export const ROLE_NAVIGATION_ACCESS = {
     super_admin: ['Home', 'Dashboard', 'Jobs', 'Candidates', 'Organizations', 'Employees', 'RMEP', 'Accounts', 'Settings', 'Admin Central', 'HR Central'],
     admin_admin: ['Home', 'Dashboard', 'Jobs', 'Candidates', 'Organizations', 'Employees', 'RMEP', 'Accounts', 'Settings', 'Admin Central'],
     admin_user: ['Home', 'Dashboard', 'Organizations', 'Employees', 'RMEP', 'Admin Central'],
-    hr: ['Home', 'Dashboard', 'Jobs', 'Candidates', 'Employees', 'RMEP', 'HR Central', 'Admin Central'],
+    hr: ['Home', 'Dashboard', 'Jobs', 'Candidates', 'Employees', 'RMEP', 'HR Central'],
     leader: ['Home', 'Dashboard', 'Jobs', 'Candidates', 'RMEP'],
     user: ['Home', 'Dashboard', 'Jobs', 'Candidates', 'RMEP'],
     account_user: ['Home', 'Dashboard', 'Organizations', 'Employees', 'RMEP', 'Accounts'],
@@ -223,7 +223,7 @@ export const ROLE_NAVIGATION_ACCESS = {
 
 export const hasNavPermission = (navLabel, customRole = null) => {
     if (navLabel === 'Home') return true;
-    const role = customRole || getSystemRole();
+    const role = (customRole || getSystemRole() || '').toLowerCase();
     if (role === 'super_admin') return true;
     const allowedNavs = ROLE_NAVIGATION_ACCESS[role] || [];
     if (navLabel === 'HR Central') {
@@ -237,7 +237,7 @@ export const hasNavPermission = (navLabel, customRole = null) => {
 };
 
 export const checkPermission = (action, customRole = null) => {
-    const role = customRole || getSystemRole();
+    const role = (customRole || getSystemRole() || '').toLowerCase();
 
     if (!role || role === 'unassigned') return false;
     if (role === 'super_admin') return true;
