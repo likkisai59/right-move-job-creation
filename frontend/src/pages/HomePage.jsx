@@ -258,8 +258,11 @@ const HomePage = () => {
           <div className="absolute right-6 top-4 hidden lg:flex items-end gap-3 opacity-90 pointer-events-none">
             <div className="flex flex-col items-center">
               <div className="relative">
-                <div className="w-14 h-9 rounded-md bg-gradient-to-br from-blue-600 to-indigo-600 shadow-md flex items-center justify-center">
-                  <span className="text-[9px] font-extrabold text-white tracking-wide">RIGHT MOVE</span>
+                <div className="bg-white/95 rounded-md px-2.5 py-1.5 shadow-md flex items-center justify-center">
+                  <span className="text-xs font-black tracking-tight leading-none">
+                    <span className="text-[#0088FF]">RIGHT </span>
+                    <span className="text-black">MOVE</span>
+                  </span>
                 </div>
                 <div className="w-0.5 h-10 bg-slate-400 ml-auto mr-2"></div>
               </div>

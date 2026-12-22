@@ -2,7 +2,6 @@ import React, { useState } from 'react';
 import { Routes, Route, Navigate } from 'react-router-dom';
 import Sidebar from '../components/layout/Sidebar';
 import Header from '../components/layout/Header';
-import Dashboard from '../pages/Dashboard';
 import JobListPage from '../pages/jobs/JobListPage';
 import CreateJobPage from '../pages/jobs/CreateJobPage';
 import EditJobPage from '../pages/jobs/EditJobPage';
@@ -66,7 +65,7 @@ const ProtectedRoute = ({ children }) => {
 // ── Permission Protected Route Component ─────────────────────
 const PermissionProtectedRoute = ({ children, action }) => {
   if (!checkPermission(action)) {
-    return <Navigate to="/dashboard" replace />;
+    return <Navigate to="/home" replace />;
   }
   return children;
 };
@@ -169,7 +168,6 @@ const AppRoutes = () => {
                     <Route path="/hr-policies" element={<HRPoliciesPage />} />
                     <Route path="/about-company" element={<AboutCompanyPage />} />
                     <Route path="/company-calendar" element={<HRCalendarPage readOnly />} />
-                    <Route path="/dashboard" element={<Dashboard />} />
 
                     {/* Admin Central */}
                     <Route path="/admin-central" element={<PermissionProtectedRoute action="view_admin_central"><AdminCentralPage /></PermissionProtectedRoute>} />
@@ -217,7 +215,7 @@ const AppRoutes = () => {
                     <Route path="/settings" element={<PermissionProtectedRoute action="view_settings"><SettingsPage /></PermissionProtectedRoute>} />
 
                     {/* Catch-all within protected area */}
-                    <Route path="*" element={<Navigate to="/dashboard" replace />} />
+                    <Route path="*" element={<Navigate to="/home" replace />} />
                   </Routes>
                 </div>
               </div>

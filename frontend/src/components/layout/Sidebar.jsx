@@ -2,7 +2,6 @@ import React from 'react';
 import { NavLink, useNavigate } from 'react-router-dom';
 import {
   Home,
-  LayoutDashboard,
   Briefcase,
   Users,
   Building2,
@@ -19,7 +18,6 @@ import { getSecureMediaUrl } from '../../utils/mediaUtils';
 
 const NAV_ITEMS = [
   { label: 'Home', path: '/home', icon: Home },
-  { label: 'Dashboard', path: '/dashboard', icon: LayoutDashboard },
   { label: 'Jobs', path: '/jobs', icon: Briefcase },
   { label: 'Candidates', path: '/candidates', icon: Users },
   { label: 'Organizations', path: '/organizations', icon: Building2 },
@@ -48,14 +46,21 @@ const Sidebar = ({ collapsed, onToggle }) => {
     >
       {/* Logo */}
       <div className="flex items-center h-16 px-4 border-b border-slate-700/60">
-        <div className="flex items-center gap-3 min-w-0">
-          <div className="w-8 h-8 rounded-lg bg-blue-600 flex items-center justify-center text-white font-bold text-sm shrink-0">
-            {APP_SHORT}
-          </div>
-          {!collapsed && (
-            <span className="font-semibold text-sm text-white truncate">
-              {APP_NAME}
-            </span>
+        <div className="flex items-center min-w-0">
+          {collapsed ? (
+            <div className="bg-white rounded-md px-1.5 py-1 flex items-center justify-center shrink-0">
+              <span className="text-[11px] font-black tracking-tight leading-none">
+                <span className="text-[#0088FF]">R</span>
+                <span className="text-black">M</span>
+              </span>
+            </div>
+          ) : (
+            <div className="bg-white rounded-md px-3 py-1.5 flex items-center justify-center shadow-sm">
+              <span className="text-sm font-black tracking-tight leading-none">
+                <span className="text-[#0088FF]">RIGHT </span>
+                <span className="text-black">MOVE</span>
+              </span>
+            </div>
           )}
         </div>
       </div>

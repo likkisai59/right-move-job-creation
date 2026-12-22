@@ -4,7 +4,6 @@ import { useNavigate } from 'react-router-dom';
 import { logout, getCurrentUser, getUserDesignation } from '../../api/authApi';
 import { fetchUnreadNotifications, markNotificationAsRead } from '../../api/notificationsApi';
 import { getSecureMediaUrl } from '../../utils/mediaUtils';
-import { APP_NAME, APP_SHORT } from '../../utils/constants';
 
 const Header = ({ onSidebarToggle }) => {
   const [showUserMenu, setShowUserMenu] = useState(false);
@@ -76,19 +75,8 @@ const Header = ({ onSidebarToggle }) => {
       {/* Spacer (search bar removed as per requirements) */}
       <div className="flex-1" />
 
-      {/* Right actions — logo, bell, profile */}
+      {/* Right actions — bell, profile */}
       <div className="flex items-center gap-3">
-        {/* RIGHT MOVE logo at top-right corner */}
-        <div className="hidden sm:flex items-center gap-2 mr-1">
-          <div className="w-8 h-8 rounded-lg bg-blue-600 flex items-center justify-center text-white font-bold text-sm">
-            {APP_SHORT}
-          </div>
-          <span className="font-semibold text-sm text-gray-800">{APP_NAME}</span>
-        </div>
-
-        {/* Divider */}
-        <div className="w-px h-6 bg-gray-200" />
-
         {/* Notification bell */}
         <div className="relative">
           <button

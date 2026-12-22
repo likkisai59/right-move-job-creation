@@ -65,13 +65,13 @@ const LoginPage = () => {
           localStorage.setItem('token', token);
           localStorage.setItem('user', JSON.stringify(response.data.user));
           setTimeout(() => {
-            navigate('/dashboard');
+            navigate('/home');
           }, 800);
         } else {
           localStorage.setItem('employee_token', token);
           localStorage.setItem('employee_data', JSON.stringify(response.data.employee));
           setTimeout(() => {
-            navigate('/dashboard');
+            navigate('/home');
           }, 800);
         }
       } else {
