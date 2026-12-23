@@ -201,6 +201,7 @@ const AppRoutes = () => {
                     {/* HR Central & Employees */}
                     <Route path="/hr-central" element={<PermissionProtectedRoute action="view_employees"><HRCentralPage /></PermissionProtectedRoute>} />
                     <Route path="/hr-central/calendar" element={<PermissionProtectedRoute action="view_employees"><HRCalendarPage /></PermissionProtectedRoute>} />
+                    <Route path="/hr-central/tickets" element={<PermissionProtectedRoute action="view_employees"><AdminTicketsPage /></PermissionProtectedRoute>} />
                     <Route path="/hr-central/todo" element={<PermissionProtectedRoute action="view_employees"><HRTodoListPage /></PermissionProtectedRoute>} />
                     <Route path="/hr-central/metrics" element={<PermissionProtectedRoute action="view_employees"><HRMetricsPage /></PermissionProtectedRoute>} />
                     <Route path="/employees" element={<PermissionProtectedRoute action="view_employees"><EmployeeListPage /></PermissionProtectedRoute>} />

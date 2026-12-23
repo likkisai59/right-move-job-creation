@@ -80,6 +80,8 @@ const mapToFrontend = (data) => {
     whatsappBusinessConfigured: data.whatsapp_business_configured,
     idCardAdmitted: data.id_card_admitted,
     insurancePolicyAdmitted: data.insurance_policy_admitted,
+    onboardingChecklist: data.onboarding_checklist,
+    codeOfConductForm: data.code_of_conduct_form,
 
     // Admin Central — ADD ADMIN DETAILS (4.1)
     outlookMailAssigned: data.outlook_mail_assigned,
@@ -164,6 +166,10 @@ const mapToBackend = (data) => {
     whatsappBusinessConfigured: 'whatsapp_business_configured',
     idCardAdmitted: 'id_card_admitted',
     insurancePolicyAdmitted: 'insurance_policy_admitted',
+    onboardingChecklist: 'onboarding_checklist',
+    onboarding_checklist: 'onboarding_checklist',
+    codeOfConductForm: 'code_of_conduct_form',
+    code_of_conduct_form: 'code_of_conduct_form',
     outlookMailAssigned: 'outlook_mail_assigned',
     outlookMailId: 'outlook_mail_id',
     gmailConfigured: 'gmail_configured',

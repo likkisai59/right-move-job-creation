@@ -128,14 +128,6 @@ const HROnboardingChecklist = ({
           <ClipboardCheck size={18} className="text-blue-600" />
           <h3 className="text-base font-bold text-slate-900">HR Onboarding Checklist</h3>
         </div>
-        <Button
-          type="button"
-          variant="secondary"
-          icon={FileText}
-          onClick={() => setIsCocOpen(true)}
-        >
-          Code of Conduct Form
-        </Button>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">

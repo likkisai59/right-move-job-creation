@@ -1,13 +1,13 @@
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Pencil, Trash2, Users, Eye } from 'lucide-react';
+import { Pencil, ClipboardCheck, ClipboardList, Users, Eye } from 'lucide-react';
 import Table from '../common/Table';
 import EmptyState from '../common/EmptyState';
 import Button from '../common/Button';
 import { formatDate } from '../../utils/formatters';
 import { checkPermission } from '../../api/authApi';
 
-const EmployeeTable = ({ employees = [], loading = false, onEdit, onDelete, filters, onFilterChange, designations = [], locations = [], managers = [] }) => {
+const EmployeeTable = ({ employees = [], loading = false, onEdit, onChecklist, onExitChecklist, filters, onFilterChange, designations = [], locations = [], managers = [] }) => {
   const navigate = useNavigate();
 
   const userStr = localStorage.getItem('user');
@@ -73,26 +73,62 @@ const EmployeeTable = ({ employees = [], loading = false, onEdit, onDelete, filt
     {
       key: 'profileStatusHr',
       header: 'HR Status',
-      render: (val) => (
+      render: (val, row) => (
         <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold ${
           val === 'Completed' ? 'bg-emerald-50 text-emerald-700' :
           val === 'In Progress' ? 'bg-amber-50 text-amber-700' : 'bg-gray-100 text-gray-600'
         }`}>
-          {val || 'Draft'}
+          {val || 'Draft'} ({row?.completionPercentageHr ?? 0}%)
         </span>
       ),
     },
     {
       key: 'profileStatusAdmin',
       header: 'Admin Status',
-      render: (val) => (
+      render: (val, row) => (
         <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold ${
           val === 'Completed' ? 'bg-emerald-50 text-emerald-700' :
           val === 'In Progress' ? 'bg-amber-50 text-amber-700' : 'bg-gray-100 text-gray-600'
         }`}>
-          {val || 'Draft'}
+          {val || 'Draft'} ({row?.completionPercentageAdmin ?? 0}%)
         </span>
       ),
+    },
+    {
+      key: 'onboardingChecklist',
+      header: 'Onboarding',
+      render: (val) => {
+        let pct = 0;
+        if (val) {
+          try {
+            const parsed = typeof val === 'string' ? JSON.parse(val) : val;
+            if (Array.isArray(parsed)) {
+              const total = parsed.length || 1;
+              const done = parsed.filter((i) => i === true || i?.checked || i?.completed).length;
+              pct = Math.round((done / total) * 100);
+            } else if (parsed && typeof parsed === 'object') {
+              const vals = Object.values(parsed);
+              const total = Math.max(vals.length, 7);
+              const done = vals.filter((v) => v === true || String(v).toLowerCase() === 'yes').length;
+              pct = Math.round((done / total) * 100);
+            }
+          } catch {
+            pct = 0;
+          }
+        }
+        const status = pct === 100 ? 'Completed' : pct > 0 ? 'In Progress' : 'Draft';
+        const cls =
+          status === 'Completed'
+            ? 'bg-emerald-50 text-emerald-700'
+            : status === 'In Progress'
+            ? 'bg-amber-50 text-amber-700'
+            : 'bg-gray-100 text-gray-600';
+        return (
+          <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold ${cls}`}>
+            {status} ({pct}%)
+          </span>
+        );
+      },
     },
     {
       key: 'status',
@@ -136,13 +172,25 @@ const EmployeeTable = ({ employees = [], loading = false, onEdit, onDelete, filt
               <button
                 onClick={(e) => {
                   e.stopPropagation();
-                  onDelete && onDelete(row.id);
+                  onChecklist && onChecklist(row.id);
                 }}
-                className="w-8 h-8 flex items-center justify-center rounded-lg text-gray-400 hover:text-red-600 hover:bg-red-50 transition-colors"
-                title="Delete employee"
+                className="w-8 h-8 flex items-center justify-center rounded-lg text-gray-500 hover:text-blue-600 hover:bg-blue-50 transition-colors"
+                title="HR Onboarding Checklist"
               >
-                <Trash2 size={15} />
+                <ClipboardCheck size={15} />
               </button>
+              {row.status === 'Inactive' && onExitChecklist && (
+                <button
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onExitChecklist(row.id);
+                  }}
+                  className="w-8 h-8 flex items-center justify-center rounded-lg text-gray-500 hover:text-amber-600 hover:bg-amber-50 transition-colors"
+                  title="Exit Checklist"
+                >
+                  <ClipboardList size={15} />
+                </button>
+              )}
             </>
           ) : (
              <button

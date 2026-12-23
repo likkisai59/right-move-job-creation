@@ -5,7 +5,6 @@ import Input from '../common/Input';
 import Select from '../common/Select';
 import SearchableSelect from '../common/SearchableSelect';
 import Button from '../common/Button';
-import HROnboardingChecklist from './HROnboardingChecklist';
 import {
   EMPLOYEE_STATUS_OPTIONS,
   EMPLOYEE_EXIT_TYPES,
@@ -30,7 +29,7 @@ import { validateEmail } from '../../utils/emailValidator';
 // Add/remove fields here to update validation everywhere at once.
 // ─────────────────────────────────────────────────────────────
 const MANDATORY_HR_FIELDS = [
-  'firstName', 'lastName', 'gender', 'dateOfBirth', 'email', 'contactNumber', 'currentAddress', 'permanentAddress', 'aadharNumber', 'panNumber', 'dateOfJoining'
+  'firstName', 'lastName', 'gender', 'bloodGroup', 'dateOfBirth', 'email', 'contactNumber', 'emergencyContactNumber', 'medicalCondition', 'aadharNumber', 'aadharUrl', 'panNumber', 'panUrl', 'photoUrl'
 ];
 
 const SectionTitle = ({ children }) => (
@@ -656,19 +655,6 @@ const EmployeeForm = ({ initialData, onSubmit, onCancel, isSubmitting }) => {
         >
           ADMIN
         </button>
-        <button
-          type="button"
-          onClick={() => {
-            setStep(4);
-            window.scrollTo({ top: 0, behavior: 'smooth' });
-          }}
-          className={`px-5 py-2 text-xs font-bold uppercase tracking-wider rounded-xl transition-all duration-200 transform hover:scale-[1.02] active:scale-[0.98] border ${step === 4
-            ? 'bg-blue-600 border-blue-600 text-white shadow-md shadow-blue-200'
-            : 'bg-white border-gray-200 text-gray-500 hover:text-gray-700 hover:bg-gray-50'
-            }`}
-        >
-          HR Onboarding Checklist
-        </button>
       </div>
 
       {step === 1 && (
@@ -894,7 +880,7 @@ const EmployeeForm = ({ initialData, onSubmit, onCancel, isSubmitting }) => {
                 <FormFileUpload
                   label="Aadhar Card"
                   required
-value={field.value}
+                  value={field.value}
                   onChange={field.onChange}
                   error={errors.aadharUrl?.message}
                   disabled={isHrDisabled}
@@ -926,7 +912,7 @@ value={field.value}
                 <FormFileUpload
                   label="PAN Card"
                   required
-value={field.value}
+                  value={field.value}
                   onChange={field.onChange}
                   error={errors.panUrl?.message}
                   disabled={isHrDisabled}
@@ -940,7 +926,7 @@ value={field.value}
               render={({ field }) => (
                 <FormFileUpload
                   label="10th Marksheet"
-value={field.value}
+                  value={field.value}
                   onChange={field.onChange}
                   error={errors.marksheet10thUrl?.message}
                   disabled={isHrDisabled}
@@ -954,7 +940,7 @@ value={field.value}
               render={({ field }) => (
                 <FormFileUpload
                   label="12th Marksheet"
-value={field.value}
+                  value={field.value}
                   onChange={field.onChange}
                   error={errors.marksheet12thUrl?.message}
                   disabled={isHrDisabled}
@@ -968,7 +954,7 @@ value={field.value}
               render={({ field }) => (
                 <FormFileUpload
                   label="Graduation Marksheet"
-value={field.value}
+                  value={field.value}
                   onChange={field.onChange}
                   error={errors.marksheetGraduationUrl?.message}
                   disabled={isHrDisabled}
@@ -983,7 +969,7 @@ value={field.value}
                 <FormFileUpload
                   label="Front facing Photo"
                   required
-value={field.value}
+                  value={field.value}
                   onChange={field.onChange}
                   error={errors.photoUrl?.message}
                   disabled={isHrDisabled}
@@ -996,9 +982,8 @@ value={field.value}
             <Input
               label="Present Address"
               placeholder="Enter present address"
-              required
               error={errors.currentAddress?.message}
-              {...register('currentAddress', { required: 'Present address is required' })}
+              {...register('currentAddress')}
               disabled={isHrDisabled}
             />
 
@@ -1008,7 +993,7 @@ value={field.value}
               render={({ field }) => (
                 <FormFileUpload
                   label="Present Address Proof"
-value={field.value}
+                  value={field.value}
                   onChange={field.onChange}
                   error={errors.presentAddressProofUrl?.message}
                   disabled={isHrDisabled}
@@ -1019,9 +1004,8 @@ value={field.value}
             <Input
               label="Permanent Address"
               placeholder="Enter permanent address"
-              required
               error={errors.permanentAddress?.message}
-              {...register('permanentAddress', { required: 'Permanent address is required' })}
+              {...register('permanentAddress')}
               disabled={isHrDisabled}
             />
 
@@ -1031,7 +1015,7 @@ value={field.value}
               render={({ field }) => (
                 <FormFileUpload
                   label="Permanent Address Proof"
-value={field.value}
+                  value={field.value}
                   onChange={field.onChange}
                   error={errors.permanentAddressProofUrl?.message}
                   disabled={isHrDisabled}
@@ -1086,7 +1070,31 @@ value={field.value}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-5 mb-8">
             <Input label="Date of Joining (DOJ)" type="date" disabled={isHrDisabled} {...register('dateOfJoining')} />
             <Select label="Work Mode" options={workModes} disabled={isHrDisabled} {...register('workMode')} />
-            <Input label="Location (City)" placeholder="e.g. Hyderabad" disabled={isHrDisabled} {...register('work_location')} />
+            <Select
+              label="Location (City)"
+              disabled={isHrDisabled}
+              value={
+                ['', 'Pune', 'Maharashtra'].includes(watch('work_location') || '')
+                  ? (watch('work_location') || '')
+                  : 'Other'
+              }
+              onChange={(e) => setValue('work_location', e.target.value, { shouldDirty: true })}
+              options={[
+                { value: '', label: 'Select Location' },
+                { value: 'Pune', label: 'Pune' },
+                { value: 'Maharashtra', label: 'Maharashtra' },
+                { value: 'Other', label: 'Other' },
+              ]}
+            />
+            {!['', 'Pune', 'Maharashtra'].includes(watch('work_location') || '') && (
+              <Input
+                label="Enter City Name"
+                placeholder="Enter city name"
+                disabled={isHrDisabled}
+                value={watch('work_location') === 'Other' ? '' : (watch('work_location') || '')}
+                onChange={(e) => setValue('work_location', e.target.value, { shouldDirty: true })}
+              />
+            )}
             <Select label="Designation" options={designations} disabled={isHrDisabled} {...register('designation')} />
             <Select
               label="Type of Employment"
@@ -1122,8 +1130,20 @@ value={field.value}
           {/* 5. Reporting Details */}
           <SectionTitle>Reporting Details</SectionTitle>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-5 mb-8">
+            <Select
+              label="Reporting Designation"
+              disabled={isHrDisabled}
+              options={[
+                { value: '', label: 'Select Reporting Role' },
+                { value: 'super_admin', label: 'Super Admin' },
+                { value: 'admin_admin', label: 'Admin Admin' },
+                { value: 'hr', label: 'HR' },
+                { value: 'leader', label: 'Leader (Team Lead)' },
+                { value: 'admin_user', label: 'Admin User' },
+              ]}
+              {...register('reportingDesignation')}
+            />
             <Select label="Reporting To" options={reportingManagerOptions} disabled={isHrDisabled} {...register('reportingTo')} />
-            <Input label="Reporting Designation" placeholder="Enter reporting designation" disabled={isHrDisabled} {...register('reportingDesignation')} />
             <Select label="Assigned Business Unit" options={businessUnits} disabled={isHrDisabled} {...register('assignedBusinessUnit')} />
           </div>
         </div>
@@ -1291,35 +1311,6 @@ value={field.value}
           )}
         </div>
       </div>
-
-      {step === 4 && (
-        <div className="mt-6 space-y-6">
-          <HROnboardingChecklist
-            checklistValue={watch('onboarding_checklist') || watch('onboardingChecklist') || ''}
-            onChecklistChange={(val) => {
-              setValue('onboarding_checklist', val, { shouldDirty: true });
-              setValue('onboardingChecklist', val, { shouldDirty: true });
-            }}
-            cocValue={watch('code_of_conduct_form') || watch('codeOfConductForm') || ''}
-            onCocChange={(val) => {
-              setValue('code_of_conduct_form', val, { shouldDirty: true });
-              setValue('codeOfConductForm', val, { shouldDirty: true });
-            }}
-            readOnly={isHrDisabled}
-          />
-          <div className="flex justify-end">
-            <Button
-              type="button"
-              variant="primary"
-              onClick={handleHrSubmit}
-              loading={isSubmitting}
-              disabled={isHrDisabled || isSubmitting}
-            >
-              {isEditing ? 'Save Changes' : 'Save Onboarding Checklist'}
-            </Button>
-          </div>
-        </div>
-      )}
 
     </form>
   );

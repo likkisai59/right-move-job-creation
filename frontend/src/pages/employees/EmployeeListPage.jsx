@@ -7,7 +7,8 @@ import SortBy from '../../components/common/SortBy';
 import EmployeeTable from '../../components/employees/EmployeeTable';
 import ExitEmployeeModal from '../../components/employees/ExitEmployeeModal';
 import { EMPLOYEE_STATUS_OPTIONS, EMPLOYEE_BLOOD_GROUP_OPTIONS } from '../../utils/constants';
-import { fetchEmployees, deleteEmployee, exportEmployees } from '../../api/employeesApi';
+import { fetchEmployees, exportEmployees, updateEmployee } from '../../api/employeesApi';
+import HROnboardingChecklist from '../../components/employees/HROnboardingChecklist';
 import { fetchDesignations } from '../../api/designationsApi';
 import { checkPermission } from '../../api/authApi';
 
@@ -17,8 +18,14 @@ const EmployeeListPage = () => {
   const [employees, setEmployees] = useState([]);
   const [designations, setDesignations] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [checklistEmp, setChecklistEmp] = useState(null);
+  const [checklistVal, setChecklistVal] = useState('');
+  const [cocVal, setCocVal] = useState('');
+  const [savingChecklist, setSavingChecklist] = useState(false);
   const [exporting, setExporting] = useState(false);
   const [isExitModalOpen, setIsExitModalOpen] = useState(false);
+  const [exitModalEmpId, setExitModalEmpId] = useState('');
+  const [exitModalTab, setExitModalTab] = useState('details');
 
   const [filters, setFilters] = useState({
     search: '',
@@ -35,6 +42,16 @@ const EmployeeListPage = () => {
   const [debouncedSearch, setDebouncedSearch] = useState('');
 
   useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const exitId = params.get('exitChecklist');
+    if (exitId) {
+      setExitModalEmpId(exitId);
+      setExitModalTab('checklists');
+      setIsExitModalOpen(true);
+    }
+  }, []);
+
+  useEffect(() => {
     const timer = setTimeout(() => {
       setDebouncedSearch(filters.search);
     }, 500);
@@ -42,6 +59,16 @@ const EmployeeListPage = () => {
   }, [filters.search]);
 
   // Load all designations dynamically for the filter dropdown
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const exitId = params.get('exitChecklist');
+    if (exitId) {
+      setExitModalEmpId(exitId);
+      setExitModalTab('checklists');
+      setIsExitModalOpen(true);
+    }
+  }, []);
+
   useEffect(() => {
     const loadDesignationOptions = async () => {
       try {
@@ -79,6 +106,16 @@ const EmployeeListPage = () => {
   };
 
   useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const exitId = params.get('exitChecklist');
+    if (exitId) {
+      setExitModalEmpId(exitId);
+      setExitModalTab('checklists');
+      setIsExitModalOpen(true);
+    }
+  }, []);
+
+  useEffect(() => {
     loadEmployees();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [debouncedSearch, filters.status, filters.designation, filters.bloodGroup, filters.minPackage, filters.maxPackage, filters.sortField, filters.sortOrder]);
@@ -107,22 +144,6 @@ const EmployeeListPage = () => {
 
   const handleEdit = (id) => {
     navigate(`/employees/edit/${id}`);
-  };
-
-  const handleDelete = async (id) => {
-    if (!window.confirm("Are you sure you want to delete this employee? This action cannot be undone.")) {
-      return;
-    }
-
-    try {
-      setLoading(true);
-      await deleteEmployee(id);
-      await loadEmployees();
-    } catch (error) {
-      console.error('Failed to delete employee:', error);
-      alert('Error deleting employee. Please try again.');
-      setLoading(false);
-    }
   };
 
   const handleFilterChange = (keyOrObj, value) => {
@@ -220,7 +241,19 @@ const EmployeeListPage = () => {
           employees={filteredEmployees}
           loading={loading}
           onEdit={handleEdit}
-          onDelete={null}
+          onChecklist={(id) => {
+            const emp = employees.find((e) => e.id === id);
+            if (emp) {
+              setChecklistEmp(emp);
+              setChecklistVal(emp.onboardingChecklist || emp.onboarding_checklist || '');
+              setCocVal(emp.codeOfConductForm || emp.code_of_conduct_form || '');
+            }
+          }}
+          onExitChecklist={(id) => {
+            setExitModalEmpId(String(id));
+            setExitModalTab('checklists');
+            setIsExitModalOpen(true);
+          }}
           filters={filters}
           onFilterChange={handleFilterChange}
           designations={designations}
@@ -231,10 +264,74 @@ const EmployeeListPage = () => {
 
       <ExitEmployeeModal
         isOpen={isExitModalOpen}
-        onClose={() => setIsExitModalOpen(false)}
+        onClose={() => {
+          setIsExitModalOpen(false);
+          setExitModalEmpId('');
+          setExitModalTab('details');
+        }}
         employees={employees}
         onSuccess={loadEmployees}
+        initialEmployeeId={exitModalEmpId}
+        initialTab={exitModalTab}
       />
+
+      {/* HR Onboarding Checklist Modal */}
+      {checklistEmp && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+          <div className="bg-white rounded-2xl shadow-xl max-w-3xl w-full max-h-[90vh] flex flex-col overflow-hidden">
+            <div className="px-6 py-4 border-b border-gray-100 flex items-center justify-between">
+              <div>
+                <h3 className="text-base font-bold text-gray-900">
+                  HR Onboarding Checklist — {checklistEmp.firstName} {checklistEmp.lastName}
+                </h3>
+                <p className="text-xs text-gray-500">{checklistEmp.employeeId}</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setChecklistEmp(null)}
+                className="text-gray-400 hover:text-gray-600 text-sm font-semibold px-2 py-1"
+              >
+                Close
+              </button>
+            </div>
+            <div className="p-6 overflow-y-auto flex-1">
+              <HROnboardingChecklist
+                checklistValue={checklistVal}
+                onChecklistChange={setChecklistVal}
+                cocValue={cocVal}
+                onCocChange={setCocVal}
+              />
+            </div>
+            <div className="px-6 py-4 border-t border-gray-100 flex justify-end gap-3 bg-gray-50">
+              <Button variant="secondary" onClick={() => setChecklistEmp(null)}>
+                Cancel
+              </Button>
+              <Button
+                variant="primary"
+                loading={savingChecklist}
+                onClick={async () => {
+                  try {
+                    setSavingChecklist(true);
+                    await updateEmployee(checklistEmp.id, {
+                      onboarding_checklist: checklistVal,
+                      code_of_conduct_form: cocVal,
+                    });
+                    setChecklistEmp(null);
+                    await loadEmployees();
+                  } catch (err) {
+                    console.error('Failed to save onboarding checklist:', err);
+                    alert('Failed to save onboarding checklist.');
+                  } finally {
+                    setSavingChecklist(false);
+                  }
+                }}
+              >
+                Save Checklist
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
     </PageContainer>
   );
 };

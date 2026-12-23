@@ -21,6 +21,7 @@ import PageContainer from '../components/layout/PageContainer';
 import { getCurrentEmployee, checkPermission, hasNavPermission } from '../api/authApi';
 import { fetchHRCalendar } from '../api/hrCalendarApi';
 import { fetchEmployees } from '../api/employeesApi';
+import { getSecureMediaUrl } from '../utils/mediaUtils';
 
 const MONTHS_SHORT = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
 
@@ -31,7 +32,7 @@ const HomePage = () => {
   const [bannerIdx, setBannerIdx] = useState(0);
 
   const hour = new Date().getHours();
-  const greeting = hour < 12 ? 'Good Morning' : hour < 17 ? 'Good Afternoon' : 'Good Evening';
+  const greeting = hour < 12 ? 'Good Morning' : hour < 16 ? 'Good Afternoon' : 'Good Evening';
 
   const [calendarEvents, setCalendarEvents] = useState([]);
   const [employeesList, setEmployeesList] = useState([]);
@@ -39,12 +40,14 @@ const HomePage = () => {
   // ── Rotating banner: upcoming events/holidays + DOJ/DOB anniversaries ──
   const banners = useMemo(() => {
     const today = new Date();
+    const todayStart = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+    const monthEnd = new Date(today.getFullYear(), today.getMonth() + 1, 0);
     const items = [];
 
     calendarEvents.forEach((ev) => {
       if (!ev.event_date) return;
       const d = new Date(ev.event_date + 'T00:00:00');
-      if (d >= new Date(today.toDateString()) && items.length < 12) {
+      if (d >= todayStart && d <= monthEnd && items.length < 12) {
         items.push({
           tag: ev.event_type === 'fixed_leave' || ev.event_type === 'optional_leave' ? 'Holiday' : ev.event_type === 'festival' ? 'Festival' : 'Upcoming Event',
           title: ev.title,
@@ -57,21 +60,21 @@ const HomePage = () => {
       }
     });
 
-    // Cyclic DOJ / DOB display for the next 45 days
-    const in45 = new Date(today.getTime() + 45 * 24 * 60 * 60 * 1000);
+    // DOJ / DOB display from today through the end of the current month
     employeesList.forEach((emp) => {
       if (emp.status !== 'Active') return;
       const name = `${emp.firstName || ''} ${emp.lastName || ''}`.trim();
+      const photo = emp.profile_photo || emp.profilePhoto || emp.photo_url || emp.photo || null;
       if (emp.dateOfJoining) {
         const doj = new Date(emp.dateOfJoining + 'T00:00:00');
         const anniv = new Date(today.getFullYear(), doj.getMonth(), doj.getDate());
-        if (anniv < today) anniv.setFullYear(today.getFullYear() + 1);
-        if (anniv >= new Date(today.toDateString()) && anniv <= in45) {
+        if (anniv >= todayStart && anniv <= monthEnd) {
           const years = anniv.getFullYear() - doj.getFullYear();
           items.push({
             tag: 'Work Anniversary',
             title: `${name} — ${years} year${years === 1 ? '' : 's'} at RIGHT MOVE`,
             subtitle: `Date of Joining: ${emp.dateOfJoining}`,
+            photo,
             eventDate: String(anniv.getDate()).padStart(2, '0'),
             eventMonth: MONTHS_SHORT[anniv.getMonth()],
             eventRange: `${anniv.getDate()} ${MONTHS_SHORT[anniv.getMonth()]} ${anniv.getFullYear()}`,
@@ -82,12 +85,12 @@ const HomePage = () => {
       if (emp.dateOfBirth) {
         const dob = new Date(emp.dateOfBirth + 'T00:00:00');
         const bday = new Date(today.getFullYear(), dob.getMonth(), dob.getDate());
-        if (bday < new Date(today.toDateString())) bday.setFullYear(today.getFullYear() + 1);
-        if (bday <= in45) {
+        if (bday >= todayStart && bday <= monthEnd) {
           items.push({
             tag: 'Birthday',
             title: `Happy Birthday ${name}!`,
             subtitle: '',
+            photo,
             eventDate: String(bday.getDate()).padStart(2, '0'),
             eventMonth: MONTHS_SHORT[bday.getMonth()],
             eventRange: `${bday.getDate()} ${MONTHS_SHORT[bday.getMonth()]} ${bday.getFullYear()}`,
@@ -104,10 +107,10 @@ const HomePage = () => {
     const now = new Date();
     fetchHRCalendar(now.getFullYear(), now.getMonth() + 1)
       .then((res) => setCalendarEvents(res?.data || []))
-      .catch(() => {});
+      .catch(() => { });
     fetchEmployees({ status: 'Active' })
       .then((res) => setEmployeesList(res?.data || []))
-      .catch(() => {});
+      .catch(() => { });
   }, []);
 
   // Auto-rotate the banner every 6 seconds
@@ -122,14 +125,14 @@ const HomePage = () => {
   const showFallbackBanner = banners.length === 0;
   const activeBanners = showFallbackBanner
     ? [{
-        tag: 'Company Update',
-        title: 'Welcome to Right Move CRM',
-        subtitle: 'Your central workspace for recruitment and HR operations.',
-        eventDate: String(new Date().getDate()).padStart(2, '0'),
-        eventMonth: MONTHS_SHORT[new Date().getMonth()],
-        eventTitle: 'Have a great day at work!',
-        eventRange: `${new Date().getDate()} ${MONTHS_SHORT[new Date().getMonth()]} ${new Date().getFullYear()}`,
-      }]
+      tag: 'Company Update',
+      title: 'Welcome to Right Move CRM',
+      subtitle: 'Your central workspace for recruitment and HR operations.',
+      eventDate: String(new Date().getDate()).padStart(2, '0'),
+      eventMonth: MONTHS_SHORT[new Date().getMonth()],
+      eventTitle: 'Have a great day at work!',
+      eventRange: `${new Date().getDate()} ${MONTHS_SHORT[new Date().getMonth()]} ${new Date().getFullYear()}`,
+    }]
     : banners;
   const banner = activeBanners[Math.min(bannerIdx, activeBanners.length - 1)];
 
@@ -309,9 +312,17 @@ const HomePage = () => {
 
             <div className="flex-1 flex flex-col md:flex-row items-start md:items-center justify-between gap-4 w-full">
               <div className="flex items-center gap-3">
-                <div className={`w-11 h-11 rounded-xl ${accent.iconWrap} flex items-center justify-center shrink-0`}>
-                  <AccentIcon size={22} />
-                </div>
+                {banner.photo ? (
+                  <img
+                    src={getSecureMediaUrl(banner.photo)}
+                    alt={banner.title}
+                    className="w-11 h-11 rounded-xl object-cover shrink-0 border border-slate-200"
+                  />
+                ) : (
+                  <div className={`w-11 h-11 rounded-xl ${accent.iconWrap} flex items-center justify-center shrink-0`}>
+                    <AccentIcon size={22} />
+                  </div>
+                )}
                 <div>
                   <span className={`inline-block text-[11px] font-semibold px-2.5 py-0.5 rounded-full ${accent.tag}`}>
                     {banner.tag}

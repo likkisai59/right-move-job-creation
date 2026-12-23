@@ -187,6 +187,25 @@ def create_employee(payload: EmployeeCreateRequest, db: Session = Depends(get_db
     Creates a new employee record. Allowed roles: HR, Admin, Director.
     """
     try:
+        from sqlalchemy import or_
+        from app.models.employee import Employee
+
+        dup_filters = []
+        if payload.email:
+            dup_filters.append(Employee.email == payload.email.strip())
+        if payload.contact_number:
+            dup_filters.append(Employee.contact_number == payload.contact_number.strip())
+        if payload.aadhar_number:
+            dup_filters.append(Employee.aadhar_number == payload.aadhar_number.strip())
+
+        if dup_filters:
+            existing = db.query(Employee).filter(or_(*dup_filters)).first()
+            if existing:
+                return JSONResponse(
+                    status_code=400,
+                    content=error_response("Employee already exists with the same Email ID, Mobile Number, or Aadhaar Number.")
+                )
+
         employee = employee_service.create_employee(db, payload)
 
         # Doc 4.1: whenever HR adds an employee, Admin receives a notification
@@ -369,26 +388,6 @@ def update_employee(
 # DELETE EMPLOYEE
 # ─────────────────────────────────────────────────────────────
 
-@router.delete("/{employee_id}", dependencies=[Depends(require_roles(["admin_admin", "super_admin", "hr"]))])
-def delete_employee(employee_id: int, db: Session = Depends(get_db)):
-    """
-    DELETE /api/employees/{id}
-    Deletes an employee from the system.
-    """
-    try:
-        success = employee_service.delete_employee(db, employee_id)
-        if not success:
-            return JSONResponse(status_code=404, content=error_response("Employee not found"))
-            
-        return JSONResponse(
-            status_code=200,
-            content=success_response("Employee deleted successfully")
-        )
-    except Exception as exc:
-        traceback.print_exc()
-        return JSONResponse(status_code=500, content=error_response(str(exc)))
-
-
 # ─────────────────────────────────────────────────────────────
 # INACTIVATE / EXIT EMPLOYEE (HR Central 3.1.3)
 # ─────────────────────────────────────────────────────────────
@@ -424,8 +423,16 @@ def inactivate_employee(
         # Doc 4.1: when an employee's status changes to Inactive (exit), notify Admin
         # identifying the exited employee
         from app.services.notification_service import notify_admins
+        from app.models.notification import Notification
         full_name = f"{emp.first_name or ''} {emp.last_name or ''}".strip()
-        notify_admins(db, f"Employee exited: {full_name} ({emp.employee_id}). Admin exit checklist pending.", link="/admin-central/employee-data")
+        exit_link = f"/employees?exitChecklist={emp.id}"
+        exit_msg = f"HR inactivated {full_name} ({emp.employee_id}). Please complete your Exit Checklist."
+        notify_admins(db, exit_msg, link=exit_link)
+        account_users = db.query(Employee).filter(Employee.system_role == "account_user", Employee.status == "Active").all()
+        for acc_emp in account_users:
+            acc_name = f"{acc_emp.first_name or ''} {acc_emp.last_name or ''}".strip()
+            if acc_name:
+                db.add(Notification(employee_name=acc_name, message=exit_msg, link=exit_link))
         db.commit()
 
         return JSONResponse(
@@ -740,6 +747,15 @@ def submit_my_code_of_conduct(
             "remarks": payload.get("remarks") or "",
         }
         emp.code_of_conduct_form = json.dumps(coc_data)
+
+        try:
+            checklist = json.loads(emp.onboarding_checklist) if emp.onboarding_checklist else {}
+            if not isinstance(checklist, dict):
+                checklist = {}
+        except Exception:
+            checklist = {}
+        checklist["code_of_conduct"] = "Yes"
+        emp.onboarding_checklist = json.dumps(checklist)
 
         hr_users = (
             db.query(Employee)
