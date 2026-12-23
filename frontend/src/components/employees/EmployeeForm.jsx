@@ -1140,6 +1140,7 @@ const EmployeeForm = ({ initialData, onSubmit, onCancel, isSubmitting }) => {
                 { value: 'hr', label: 'HR' },
                 { value: 'leader', label: 'Leader (Team Lead)' },
                 { value: 'admin_user', label: 'Admin User' },
+                { value: 'user', label: 'User' },
               ]}
               {...register('reportingDesignation')}
             />
