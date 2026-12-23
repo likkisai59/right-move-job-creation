@@ -28,10 +28,14 @@ def list_assignable_admins(db: Session, emp_id: str = None):
     if emp_id:
         current_emp = db.query(Employee).filter(Employee.employee_id == emp_id).first()
         if current_emp and current_emp.reporting_to:
-            manager_name = current_emp.reporting_to.strip().lower()
-            # Search all employees, not just active ones
+            manager_ref = str(current_emp.reporting_to).strip().lower()
             for e in db.query(Employee).all():
-                if f"{e.first_name} {e.last_name}".strip().lower() == manager_name:
+                full_name = f"{e.first_name or ''} {e.last_name or ''}".strip().lower()
+                if (
+                    str(e.id) == manager_ref
+                    or (e.employee_id and e.employee_id.strip().lower() == manager_ref)
+                    or full_name == manager_ref
+                ):
                     manager = e
                     break
             

@@ -20,7 +20,7 @@ const TicketManagement = () => {
     assigned_to: ''
   });
 
-  const canRaiseTicket = ['user', 'leader', 'admin_admin', 'super_admin'].includes(role);
+  const canRaiseTicket = true;
   const canResolveTicket = ['leader', 'admin_user', 'admin_admin', 'super_admin', 'hr', 'account_user'].includes(role);
 
   useEffect(() => {

@@ -43,11 +43,10 @@ const AttendancePortalLayout = () => {
     ];
   } else {
     navItems = [
-      { name: 'Assigned Tasks', path: '/attendance/portal/tasks', icon: Briefcase },
-      { name: 'Leave Management', path: '/attendance/portal/leaves', icon: ClipboardList },
-      { name: 'Attendance Status', path: '/attendance/portal/status', icon: PieChart },
-      { name: 'Tickets', path: '/attendance/portal/tickets', icon: CheckSquare },
       { name: 'My Profile', path: '/attendance/portal/profile', icon: UserCircle },
+      { name: 'Tickets', path: '/attendance/portal/tickets', icon: CheckSquare },
+      { name: 'Leave Management', path: '/attendance/portal/leaves', icon: ClipboardList },
+      { name: 'Assigned Tasks', path: '/attendance/portal/tasks', icon: Briefcase },
     ];
 
     const allowedRoles = ['leader', 'admin_user', 'admin_admin', 'super_admin'];
@@ -55,12 +54,7 @@ const AttendancePortalLayout = () => {
       navItems.push({ name: 'Manage Approvals', path: '/attendance/portal/approvals', icon: CheckSquare });
     }
 
-    navItems.push({
-      name: 'Attendance Marking',
-      path: '/attendance/portal/mark',
-      icon: CalendarCheck,
-      disabled: !FEATURE_FLAGS.enableAttendanceMarking
-    });
+
   }
 
 
@@ -73,8 +67,11 @@ const AttendancePortalLayout = () => {
 
           {/* Logo / Title */}
           <div className="flex items-center gap-3">
-            <div className="w-8 h-8 bg-blue-600 rounded-lg flex items-center justify-center text-white font-bold">
-              RM
+            <div className="bg-white rounded-md px-2.5 py-1 border border-gray-200 flex items-center justify-center shadow-sm">
+              <span className="text-sm font-black tracking-tight leading-none">
+                <span className="text-[#0088FF]">RIGHT </span>
+                <span className="text-black">MOVE</span>
+              </span>
             </div>
             <span className="font-bold text-gray-800 hidden md:inline">Employee Portal</span>
           </div>

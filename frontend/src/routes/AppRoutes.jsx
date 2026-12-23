@@ -42,9 +42,7 @@ import { isAuthenticated, checkPermission, getSystemRole } from '../api/authApi'
 // ── Attendance Portal Imports ────────────────────────────────
 import AttendanceLoginPage from '../pages/attendance/AttendanceLoginPage';
 import AttendancePortalLayout from '../components/attendance/AttendancePortalLayout';
-import AttendanceMarking from '../pages/attendance/AttendanceMarking';
 import LeaveManagement from '../pages/attendance/LeaveManagement';
-import AttendanceStatus from '../pages/attendance/AttendanceStatus';
 import ManageApprovals from '../pages/attendance/ManageApprovals';
 import AssignedTasks from '../pages/attendance/AssignedTasks';
 import TicketManagement from '../pages/attendance/TicketManagement';
@@ -104,7 +102,7 @@ const AttendanceIndexRedirect = () => {
   if (role === 'temporary') {
     return <Navigate to="leaves" replace />;
   }
-  return <Navigate to="mark" replace />;
+  return <Navigate to="tasks" replace />;
 };
 
 const AppRoutes = () => {
@@ -129,10 +127,8 @@ const AppRoutes = () => {
         }
       >
         <Route index element={<AttendanceIndexRedirect />} />
-        <Route path="mark" element={<TemporaryLeaveOnlyRoute><AttendanceMarking /></TemporaryLeaveOnlyRoute>} />
         <Route path="tasks" element={<TemporaryLeaveOnlyRoute><AssignedTasks /></TemporaryLeaveOnlyRoute>} />
         <Route path="leaves" element={<LeaveManagement />} />
-        <Route path="status" element={<TemporaryLeaveOnlyRoute><AttendanceStatus /></TemporaryLeaveOnlyRoute>} />
         <Route
           path="approvals"
           element={
@@ -141,7 +137,7 @@ const AppRoutes = () => {
             </ManagerProtectedRoute>
           }
         />
-        <Route path="tickets" element={<TemporaryLeaveOnlyRoute><TicketManagement /></TemporaryLeaveOnlyRoute>} />
+        <Route path="tickets" element={<TicketManagement />} />
         <Route path="profile" element={<TemporaryLeaveOnlyRoute><MyProfilePage /></TemporaryLeaveOnlyRoute>} />
       </Route>
 

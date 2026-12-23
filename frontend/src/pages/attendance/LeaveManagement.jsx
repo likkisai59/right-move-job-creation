@@ -78,6 +78,11 @@ const LeaveManagement = () => {
       .then((res) => {
         const data = res?.data || [];
         setRmCalendarEvents(data.filter((ev) => allowedTypes.includes(ev.event_type)));
+        setOptionalHolidays(
+          data
+            .filter((ev) => ev.event_type === 'optional_leave')
+            .map((ev) => ({ id: ev.id, name: ev.title, date: ev.event_date, is_selected: false }))
+        );
       })
       .catch(() => setRmCalendarEvents([]));
   }, [calDate.year, calDate.month]);

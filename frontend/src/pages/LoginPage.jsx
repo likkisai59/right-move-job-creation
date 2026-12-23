@@ -120,7 +120,8 @@ const LoginPage = () => {
             {isOtpMode ? <ShieldCheck size={32} /> : <LogIn size={32} />}
           </div>
           <h1 className="text-3xl font-black text-slate-900 tracking-tight mb-2">
-            Right Move <span className="text-blue-600">CRM</span>
+            <span className="text-[#0088FF] font-black">RIGHT </span>
+            <span className="text-black font-black">MOVE</span>
           </h1>
           <p className="text-slate-500 font-medium">
               {isOtpMode ? 'Security verification required' : 'Welcome back! Please enter your details.'}
