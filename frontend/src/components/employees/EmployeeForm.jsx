@@ -256,6 +256,7 @@ const EmployeeForm = ({ initialData, onSubmit, onCancel, isSubmitting }) => {
       reportingDesignation: '',
       reportingTo: '',
       workMode: '',
+      work_location: '',
       ctc: '',
       compliance: '',
 
@@ -529,7 +530,7 @@ const EmployeeForm = ({ initialData, onSubmit, onCancel, isSubmitting }) => {
       'presentAddressProofUrl', 'permanentAddressProofUrl', 'photoUrl', 'medicalCondition',
       'resumeUrl', 'salarySlipsUrl', 'offerLetterUrl', 'lastCompanyName', 'bankName',
       'bankAccountNumber', 'bankIfscCode', 'assignedBusinessUnit', 'reportingTo', 'workMode',
-      'ctc', 'compliance'
+      'work_location', 'ctc', 'compliance'
     ];
 
     const adminFields = [
