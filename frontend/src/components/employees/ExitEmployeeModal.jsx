@@ -86,9 +86,12 @@ const ExitEmployeeModal = ({ isOpen, onClose, employees = [], onSuccess, initial
       return;
     }
 
+    const selectedEmp = employees.find((emp) => String(emp.id) === String(selectedEmpId));
+    const isAlreadyInactive = selectedEmp?.status === 'Inactive';
+
     setSaving(true);
     try {
-      if (initialEmployeeId) {
+      if (isAlreadyInactive) {
         await updateEmployee(selectedEmpId, {
           hr_exit_checklist: JSON.stringify(hrChecklist),
           admin_exit_checklist: JSON.stringify(adminChecklist),

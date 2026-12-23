@@ -84,7 +84,7 @@ const ExitInterviewForm = ({ employee, exitDetails, value = {}, onChange }) => {
           </div>
           <div>
             <span className="text-slate-500">Last Working Day:</span>{' '}
-            <span className="font-semibold text-slate-800">{exitDetails?.last_working_date || '-'}</span>
+            <span className="font-semibold text-slate-800">{exitDetails?.last_working_date || employee?.lastWorkingDate || new Date().toISOString().split('T')[0]}</span>
           </div>
           <div>
             <span className="text-slate-500">Reporting Manager:</span>{' '}

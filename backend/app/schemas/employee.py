@@ -104,7 +104,7 @@ class EmployeeBase(BaseModel):
     basic_salary: Optional[float] = None
     onboarding_checklist: Optional[str] = None
     code_of_conduct_form: Optional[str] = None
-    date_of_exit: Optional[date] = None
+    date_of_exit: Optional[dt.date] = None
     reason_for_leaving: Optional[str] = None
     reporting_manager_at_exit: Optional[str] = None
     eligible_for_rehire: Optional[str] = None
@@ -186,7 +186,7 @@ class EmployeeBase(BaseModel):
     basic_salary: Optional[float] = None
     onboarding_checklist: Optional[str] = None
     code_of_conduct_form: Optional[str] = None
-    date_of_exit: Optional[date] = None
+    date_of_exit: Optional[dt.date] = None
     reason_for_leaving: Optional[str] = None
     reporting_manager_at_exit: Optional[str] = None
     eligible_for_rehire: Optional[str] = None
@@ -331,7 +331,7 @@ class EmployeeUpdateRequest(BaseModel):
     basic_salary: Optional[float] = None
     onboarding_checklist: Optional[str] = None
     code_of_conduct_form: Optional[str] = None
-    date_of_exit: Optional[date] = None
+    date_of_exit: Optional[dt.date] = None
     reason_for_leaving: Optional[str] = None
     reporting_manager_at_exit: Optional[str] = None
     eligible_for_rehire: Optional[str] = None

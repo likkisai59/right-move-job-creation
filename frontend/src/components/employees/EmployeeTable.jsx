@@ -179,14 +179,14 @@ const EmployeeTable = ({ employees = [], loading = false, onEdit, onChecklist, o
               >
                 <ClipboardCheck size={15} />
               </button>
-              {row.status === 'Inactive' && onExitChecklist && (
+              {onExitChecklist && (
                 <button
                   onClick={(e) => {
                     e.stopPropagation();
                     onExitChecklist(row.id);
                   }}
                   className="w-8 h-8 flex items-center justify-center rounded-lg text-gray-500 hover:text-amber-600 hover:bg-amber-50 transition-colors"
-                  title="Exit Checklist"
+                  title={row.status === 'Inactive' ? 'Edit Exit / Inactivate Details' : 'Inactivate Employee'}
                 >
                   <ClipboardList size={15} />
                 </button>

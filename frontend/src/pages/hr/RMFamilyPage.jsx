@@ -4,6 +4,7 @@ import { useNavigate } from 'react-router-dom';
 import PageContainer from '../../components/layout/PageContainer';
 import Button from '../../components/common/Button';
 import { fetchEmployees } from '../../api/employeesApi';
+import { getSecureMediaUrl } from '../../utils/mediaUtils';
 
 const RMFamilyPage = () => {
   const navigate = useNavigate();
@@ -17,23 +18,51 @@ const RMFamilyPage = () => {
       .finally(() => setLoading(false));
   }, []);
 
-  // Organisation hierarchy — group employees by Business Unit, leaders first
-  const grouped = employees.reduce((acc, emp) => {
-    const bu = emp.assignedBusinessUnit || 'Unassigned';
-    if (!acc[bu]) acc[bu] = [];
-    acc[bu].push(emp);
-    return acc;
-  }, {});
+  // Organisation hierarchy levels:
+  // 1. Super Admin / Director
+  // 2. Senior Managers / HR / Admin Admin
+  // 3. Managers / Team Leads
+  // 4. Team Members
+  const getLevel = (emp) => {
+    const role = (emp.systemRole || '').toLowerCase();
+    const desig = (emp.designation || '').toLowerCase();
 
-  const leaderRoles = ['Director', 'Sr.Manager', 'Manager', 'Asst Manager', 'Team Lead', 'ATL'];
+    if (role === 'super_admin' || desig.includes('director') || desig.includes('ceo') || desig.includes('founder')) {
+      return 0;
+    }
+    if (
+      desig.includes('sr.manager') ||
+      desig.includes('sr manager') ||
+      desig.includes('senior manager') ||
+      role === 'hr' ||
+      role === 'admin_admin'
+    ) {
+      return 1;
+    }
+    if (
+      desig.includes('manager') ||
+      desig.includes('team lead') ||
+      desig.includes('atl') ||
+      desig.includes('lead') ||
+      role === 'leader'
+    ) {
+      return 2;
+    }
+    return 3;
+  };
 
-  const sortTeam = (team) =>
-    [...team].sort((a, b) => {
-      const aLead = leaderRoles.some((r) => (a.designation || '').toLowerCase().includes(r.toLowerCase())) ? 0 : 1;
-      const bLead = leaderRoles.some((r) => (b.designation || '').toLowerCase().includes(r.toLowerCase())) ? 0 : 1;
-      if (aLead !== bLead) return aLead - bLead;
-      return (a.designation || '').localeCompare(b.designation || '');
-    });
+  const levels = [
+    { title: 'Leadership / Directors', items: [] },
+    { title: 'Senior Managers & HR', items: [] },
+    { title: 'Managers & Team Leads', items: [] },
+    { title: 'Team Members', items: [] },
+  ];
+
+  employees.forEach((emp) => {
+    levels[getLevel(emp)].items.push(emp);
+  });
+
+  const activeLevels = levels.filter((lvl) => lvl.items.length > 0);
 
   return (
     <PageContainer>
@@ -54,35 +83,54 @@ const RMFamilyPage = () => {
 
         {loading ? (
           <div className="bg-white rounded-xl border border-gray-200 py-8 text-center text-gray-500">Loading RM Family...</div>
-        ) : Object.keys(grouped).length === 0 ? (
+        ) : activeLevels.length === 0 ? (
           <div className="bg-white rounded-xl border border-gray-200 py-8 text-center text-gray-500">No active employees found.</div>
         ) : (
-          Object.entries(grouped).map(([bu, team]) => (
-            <div key={bu} className="space-y-3">
-              <div className="flex items-center gap-2 px-1">
-                <Building size={14} className="text-slate-400" />
-                <span className="text-xs font-bold text-slate-500 uppercase tracking-wider">{bu}</span>
-                <span className="text-[10px] font-bold bg-slate-100 text-slate-500 px-2 py-0.5 rounded-full">{team.length}</span>
-              </div>
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-                {sortTeam(team).map((emp) => (
-                  <div key={emp.id} className="bg-white rounded-xl border border-gray-200 p-4 flex items-center gap-3 hover:border-emerald-300 hover:shadow-sm transition-all">
-                    <div className="w-10 h-10 rounded-full bg-emerald-50 flex items-center justify-center text-emerald-700 font-bold text-sm shrink-0 overflow-hidden">
-                      {emp.photoUrl ? (
-                        <img src={emp.photoUrl} alt={`${emp.firstName} ${emp.lastName}`} className="w-full h-full object-cover" />
-                      ) : (
-                        `${(emp.firstName || 'R')[0]}${(emp.lastName || 'M')[0]}`.toUpperCase()
-                      )}
-                    </div>
-                    <div className="min-w-0">
-                      <p className="text-sm font-semibold text-slate-800 truncate">{`${emp.firstName || ''} ${emp.lastName || ''}`.trim()}</p>
-                      <p className="text-xs text-slate-500 truncate">{emp.designation || '—'} • {emp.employeeId}</p>
-                    </div>
+          <div className="py-4 space-y-2">
+            {activeLevels.map((level, idx) => (
+              <React.Fragment key={level.title}>
+                {idx > 0 && (
+                  <div className="flex justify-center">
+                    <div className="w-0.5 h-8 bg-emerald-200"></div>
                   </div>
-                ))}
-              </div>
-            </div>
-          ))
+                )}
+                <div className="space-y-3">
+                  <div className="flex items-center justify-center gap-2">
+                    <span className="text-xs font-bold text-slate-500 uppercase tracking-wider">{level.title}</span>
+                    <span className="text-[10px] font-bold bg-emerald-50 text-emerald-700 px-2 py-0.5 rounded-full">
+                      {level.items.length}
+                    </span>
+                  </div>
+                  <div className="flex flex-wrap justify-center gap-4">
+                    {level.items.map((emp) => (
+                      <div
+                        key={emp.id}
+                        className="w-64 bg-white rounded-xl border border-gray-200 p-4 flex items-center gap-3 hover:border-emerald-300 hover:shadow-sm transition-all"
+                      >
+                        <div className="w-11 h-11 rounded-full bg-emerald-50 flex items-center justify-center text-emerald-700 font-bold text-sm shrink-0 overflow-hidden">
+                          {emp.photoUrl ? (
+                            <img src={getSecureMediaUrl(emp.photoUrl)} alt={`${emp.firstName} ${emp.lastName}`} className="w-full h-full object-cover" />
+                          ) : (
+                            `${(emp.firstName || 'R')[0]}${(emp.lastName || 'M')[0]}`.toUpperCase()
+                          )}
+                        </div>
+                        <div className="min-w-0">
+                          <p className="text-sm font-semibold text-slate-800 truncate">{`${emp.firstName || ''} ${emp.lastName || ''}`.trim()}</p>
+                          <p className="text-xs text-slate-500 truncate">{emp.designation || '—'}</p>
+                          {emp.assignedBusinessUnit && (
+                            <p className="text-[11px] text-emerald-600 font-medium truncate flex items-center gap-1 mt-0.5">
+                              <Building size={10} />
+                              {emp.assignedBusinessUnit}
+                            </p>
+                          )}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </React.Fragment>
+            ))}
+          </div>
         )}
       </div>
     </PageContainer>

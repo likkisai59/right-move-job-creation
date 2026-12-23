@@ -60,7 +60,7 @@ const HomePage = () => {
       }
     });
 
-    // DOJ / DOB display from today through the end of the current month
+    // DOJ / DOB display for today only (do not show future DOB or DOJ as upcoming events)
     employeesList.forEach((emp) => {
       if (emp.status !== 'Active') return;
       const name = `${emp.firstName || ''} ${emp.lastName || ''}`.trim();
@@ -68,7 +68,7 @@ const HomePage = () => {
       if (emp.dateOfJoining) {
         const doj = new Date(emp.dateOfJoining + 'T00:00:00');
         const anniv = new Date(today.getFullYear(), doj.getMonth(), doj.getDate());
-        if (anniv >= todayStart && anniv <= monthEnd) {
+        if (anniv.getTime() === todayStart.getTime()) {
           const years = anniv.getFullYear() - doj.getFullYear();
           items.push({
             tag: 'Work Anniversary',
@@ -85,7 +85,7 @@ const HomePage = () => {
       if (emp.dateOfBirth) {
         const dob = new Date(emp.dateOfBirth + 'T00:00:00');
         const bday = new Date(today.getFullYear(), dob.getMonth(), dob.getDate());
-        if (bday >= todayStart && bday <= monthEnd) {
+        if (bday.getTime() === todayStart.getTime()) {
           items.push({
             tag: 'Birthday',
             title: `Happy Birthday ${name}!`,
@@ -271,24 +271,13 @@ const HomePage = () => {
       <div className="space-y-7">
         {/* Greeting Header */}
         <div className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-sky-50 via-blue-50 to-indigo-100 border border-blue-100 p-6">
-          {/* Decorative RIGHT MOVE flag illustration (top-right) */}
-          <div className="absolute right-6 top-4 hidden lg:flex items-end gap-3 opacity-90 pointer-events-none">
-            <div className="flex flex-col items-center">
-              <div className="relative">
-                <div className="bg-white/95 rounded-md px-2.5 py-1.5 shadow-md flex items-center justify-center">
-                  <span className="text-xs font-black tracking-tight leading-none">
-                    <span className="text-[#0088FF]">RIGHT </span>
-                    <span className="text-black">MOVE</span>
-                  </span>
-                </div>
-                <div className="w-0.5 h-10 bg-slate-400 ml-auto mr-2"></div>
-              </div>
-            </div>
-            <div className="flex -space-x-1.5 mb-1">
-              <div className="w-6 h-6 rounded-full bg-blue-200 border-2 border-white"></div>
-              <div className="w-6 h-6 rounded-full bg-indigo-200 border-2 border-white"></div>
-              <div className="w-6 h-6 rounded-full bg-sky-200 border-2 border-white"></div>
-              <div className="w-6 h-6 rounded-full bg-cyan-200 border-2 border-white"></div>
+          {/* Decorative RIGHT MOVE logo (top-right) */}
+          <div className="absolute right-6 top-4 hidden lg:flex items-center opacity-90 pointer-events-none">
+            <div className="bg-white/95 rounded-lg px-4 py-2 shadow-md flex items-center justify-center">
+              <span className="text-lg font-black tracking-tight leading-none">
+                <span className="text-[#0088FF]">RIGHT </span>
+                <span className="text-black">MOVE</span>
+              </span>
             </div>
           </div>
 

@@ -17,41 +17,22 @@ def get_employee_name(db: Session, emp_id: str) -> str:
 
 
 def list_assignable_admins(db: Session, emp_id: str = None):
-    roles = ["hr", "admin_user", "admin_admin", "super_admin", "account_user"]
+    roles = ["hr", "admin_admin"]
     employees = db.query(Employee).filter(
         Employee.system_role.in_(roles),
-        Employee.status == "Active" # Assuming active employees only
+        Employee.status == "Active"
     ).all()
-    
-    manager = None
-    # Add reporting manager if emp_id is provided
-    if emp_id:
-        current_emp = db.query(Employee).filter(Employee.employee_id == emp_id).first()
-        if current_emp and current_emp.reporting_to:
-            manager_ref = str(current_emp.reporting_to).strip().lower()
-            for e in db.query(Employee).all():
-                full_name = f"{e.first_name or ''} {e.last_name or ''}".strip().lower()
-                if (
-                    str(e.id) == manager_ref
-                    or (e.employee_id and e.employee_id.strip().lower() == manager_ref)
-                    or full_name == manager_ref
-                ):
-                    manager = e
-                    break
-            
-            if manager and manager not in employees:
-                employees.append(manager)
-    
-    result = []
-    for emp in employees:
-        result.append({
+
+    return [
+        {
             "employee_id": emp.employee_id,
             "name": f"{emp.first_name} {emp.last_name}".strip(),
             "role": emp.system_role,
-            "is_active": (emp.status == "Active"),
-            "is_manager": (manager is not None and emp.id == manager.id)
-        })
-    return result
+            "is_active": True,
+            "is_manager": False
+        }
+        for emp in employees
+    ]
 
 
 def create_ticket(db: Session, payload: TicketCreate, raised_by_emp_id: str):
@@ -79,14 +60,8 @@ def list_tickets(db: Session, role: str, emp_id: str, scope: str = "mine"):
         # Admin Central "Tickets Raised" view — every ticket
         return db.query(Ticket).order_by(Ticket.raised_on.desc(), Ticket.id.desc()).all()
 
-    if role in ["user", "leader"]:
-        # Requesters see tickets they raised
-        tickets = db.query(Ticket).filter(Ticket.raised_by == emp_id).all()
-    else:
-        # Resolvers (hr, admin, etc.) see tickets assigned to them
-        tickets = db.query(Ticket).filter(Ticket.assigned_to == emp_id).all()
-    
-    return tickets
+    # RMEP "My Tickets" (scope == "mine"): every employee (including HR/Admin) sees tickets they raised
+    return db.query(Ticket).filter(Ticket.raised_by == emp_id).order_by(Ticket.raised_on.desc(), Ticket.id.desc()).all()
 
 
 def update_ticket_status(db: Session, ticket_id: int, new_status: str, comment: str | None, updated_by_emp_id: str):

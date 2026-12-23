@@ -34,7 +34,7 @@ const TicketManagement = () => {
         fetchTickets(role, employee.employee_id),
         canRaiseTicket ? fetchTicketAssignees(employee.employee_id) : Promise.resolve([])
       ]);
-      setTickets(ticketsData);
+      setTickets((ticketsData || []).filter((t) => t.raised_by === employee.employee_id));
       setAssignees(assigneesData);
     } catch (error) {
       toast.error('Failed to load tickets');
@@ -88,26 +88,6 @@ const TicketManagement = () => {
     { key: 'raised_on', header: 'Raised On', render: (val) => formatDate(val) },
     { key: 'resolved_on', header: 'Resolved On', render: (val) => val ? formatDate(val) : '-' },
   ];
-
-  if (canResolveTicket) {
-    columns.push({
-      key: 'actions',
-      header: 'Actions',
-      render: (_, row) => (
-        row.status === 'OPEN' ? (
-          <button
-            onClick={() => handleResolve(row.id)}
-            className="flex items-center gap-1.5 px-3 py-1.5 bg-emerald-50 text-emerald-700 hover:bg-emerald-100 rounded-lg text-xs font-medium transition-colors"
-          >
-            <CheckCircle2 size={14} />
-            Resolve
-          </button>
-        ) : (
-          <span className="text-gray-400 text-xs font-medium">Resolved</span>
-        )
-      )
-    });
-  }
 
   return (
     <div className="bg-white rounded-lg shadow-sm border border-gray-200">

@@ -1075,19 +1075,19 @@ const EmployeeForm = ({ initialData, onSubmit, onCancel, isSubmitting }) => {
               label="Location (City)"
               disabled={isHrDisabled}
               value={
-                ['', 'Pune', 'Maharashtra'].includes(watch('work_location') || '')
+                ['', 'Bund Garden, Pune', 'Vishrantwadi, Pune'].includes(watch('work_location') || '')
                   ? (watch('work_location') || '')
                   : 'Other'
               }
               onChange={(e) => setValue('work_location', e.target.value, { shouldDirty: true })}
               options={[
                 { value: '', label: 'Select Location' },
-                { value: 'Pune', label: 'Pune' },
-                { value: 'Maharashtra', label: 'Maharashtra' },
+                { value: 'Bund Garden, Pune', label: 'Bund Garden, Pune' },
+                { value: 'Vishrantwadi, Pune', label: 'Vishrantwadi, Pune' },
                 { value: 'Other', label: 'Other' },
               ]}
             />
-            {!['', 'Pune', 'Maharashtra'].includes(watch('work_location') || '') && (
+            {!['', 'Bund Garden, Pune', 'Vishrantwadi, Pune'].includes(watch('work_location') || '') && (
               <Input
                 label="Enter City Name"
                 placeholder="Enter city name"

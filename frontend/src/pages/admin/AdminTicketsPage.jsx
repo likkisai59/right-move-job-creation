@@ -35,7 +35,7 @@ const AdminTicketsPage = () => {
     setLoading(true);
     try {
       const res = await fetchAllTickets(systemRole, empId);
-      setTickets(res.data || []);
+      setTickets(Array.isArray(res) ? res : (res?.data || []));
     } catch (err) {
       console.error('Failed to load tickets:', err);
     } finally {
