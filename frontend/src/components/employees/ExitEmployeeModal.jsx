@@ -70,6 +70,11 @@ const ExitEmployeeModal = ({ isOpen, onClose, employees = [], onSuccess, initial
           reporting_manager_at_exit: managerName,
         }));
       }
+    } else {
+      setExitDetails((prev) => ({
+        ...prev,
+        reporting_manager_at_exit: '',
+      }));
     }
   }, [selectedEmpId]);
 
