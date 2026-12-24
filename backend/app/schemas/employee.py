@@ -219,11 +219,14 @@ class EmployeeCreateRequest(EmployeeBase):
             ("date_of_birth", "Date of birth"),
             ("email", "Email"),
             ("contact_number", "Contact number"),
-            ("current_address", "Current address"),
-            ("permanent_address", "Permanent address"),
+            ("blood_group", "Blood group"),
+            ("emergency_contact_number", "Emergency contact number"),
+            ("medical_condition", "Medical condition"),
             ("aadhar_number", "Aadhar number"),
+            ("aadhar_url", "Aadhar URL"),
             ("pan_number", "PAN number"),
-            ("date_of_joining", "Date of joining"),
+            ("pan_url", "PAN URL"),
+            ("photo_url", "Photo URL"),
         ]
 
         missing = []

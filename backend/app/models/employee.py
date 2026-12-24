@@ -1,4 +1,4 @@
-from sqlalchemy import Column, Integer, String, DateTime, Date, Float, Enum, func, Boolean
+from sqlalchemy import Column, Integer, String, DateTime, Date, Float, Enum, func, Boolean, Text
 from sqlalchemy.orm import relationship
 from app.core.database import Base
 
@@ -61,7 +61,7 @@ class Employee(Base):
     leave_records = relationship("Leave", back_populates="employee", cascade="all, delete-orphan")
 
     # Additional Personal & Verification details
-    date_of_birth= Column(Date, nullable=True)
+    date_of_birth= Column(Date, nullable=False)
     countrycode_office_contact= Column(String(10), nullable=True)
     contact_number_office= Column(String(255), nullable=True)
     countrycode_emergency_contact= Column(String(10), nullable=True)
@@ -146,15 +146,15 @@ class Employee(Base):
     basic_salary = Column(Float, nullable=True)
 
     # HR Central — Onboarding Checklist & Code of Conduct (3.1.2)
-    onboarding_checklist = Column(String(2000), nullable=True)  # JSON string
-    code_of_conduct_form = Column(String(2000), nullable=True)  # JSON string
+    onboarding_checklist = Column(Text, nullable=True)  # JSON string
+    code_of_conduct_form = Column(Text, nullable=True)  # JSON string
 
     # HR Central — Exit Details & Checklists (3.1.3)
     date_of_exit = Column(Date, nullable=True)
-    reason_for_leaving = Column(String(1000), nullable=True)
+    reason_for_leaving = Column(Text, nullable=True)
     reporting_manager_at_exit = Column(String(255), nullable=True)
     eligible_for_rehire = Column(String(10), nullable=True)  # Yes | No
-    exit_interview_form = Column(String(4000), nullable=True)  # JSON string
-    hr_exit_checklist = Column(String(1000), nullable=True)  # JSON string
-    admin_exit_checklist = Column(String(1000), nullable=True)  # JSON string
-    account_exit_checklist = Column(String(1000), nullable=True)  # JSON string
+    exit_interview_form = Column(Text, nullable=True)  # JSON string
+    hr_exit_checklist = Column(Text, nullable=True)  # JSON string
+    admin_exit_checklist = Column(Text, nullable=True)  # JSON string
+    account_exit_checklist = Column(Text, nullable=True)  # JSON string
