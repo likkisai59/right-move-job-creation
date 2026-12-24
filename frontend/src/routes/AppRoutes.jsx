@@ -47,6 +47,7 @@ import ManageApprovals from '../pages/attendance/ManageApprovals';
 import AssignedTasks from '../pages/attendance/AssignedTasks';
 import TicketManagement from '../pages/attendance/TicketManagement';
 import MyProfilePage from '../pages/attendance/MyProfilePage';
+import AttendanceStatus from '../pages/attendance/AttendanceStatus';
 
 // ── Protected Route Component ────────────────────────────────
 const ProtectedRoute = ({ children }) => {
@@ -137,6 +138,7 @@ const AppRoutes = () => {
             </ManagerProtectedRoute>
           }
         />
+        <Route path="status" element={<AttendanceStatus />} />
         <Route path="tickets" element={<TicketManagement />} />
         <Route path="profile" element={<TemporaryLeaveOnlyRoute><MyProfilePage /></TemporaryLeaveOnlyRoute>} />
       </Route>

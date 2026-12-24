@@ -44,6 +44,7 @@ const AttendancePortalLayout = () => {
   } else {
     navItems = [
       { name: 'My Profile', path: '/attendance/portal/profile', icon: UserCircle },
+      { name: 'Attendance Status', path: '/attendance/portal/status', icon: CalendarCheck },
       { name: 'Tickets', path: '/attendance/portal/tickets', icon: CheckSquare },
       { name: 'Leave Management', path: '/attendance/portal/leaves', icon: ClipboardList },
       { name: 'Assigned Tasks', path: '/attendance/portal/tasks', icon: Briefcase },

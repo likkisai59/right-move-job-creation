@@ -233,23 +233,6 @@ const EmployeeTable = ({ employees = [], loading = false, onEdit, onChecklist, o
 
   columns.push(actionColumn);
 
-  if (!loading && employees.length === 0) {
-    return (
-      <div className="bg-white rounded-xl border border-gray-100 shadow-sm">
-        <EmptyState
-          icon={Users}
-          title="No employees found"
-          description="Add a new employee to get started"
-          action={
-            <Button onClick={() => navigate('/employees/create')} icon={Users}>
-              Add Employee
-            </Button>
-          }
-        />
-      </div>
-    );
-  }
-
   return <Table columns={columns} data={employees} loading={loading} filters={filters} onFilterChange={onFilterChange} />;
 };
 

@@ -79,8 +79,7 @@ def update_ticket_status(db: Session, ticket_id: int, new_status: str, comment: 
 
     ticket.status = status
     if comment and comment.strip():
-        stamp = date.today().strftime("%Y-%m-%d")
-        entry = f"[{stamp}] {comment.strip()}"
+        entry = comment.strip()
         ticket.comments = f"{ticket.comments}\n{entry}" if ticket.comments else entry
 
     if status == "COMPLETED":

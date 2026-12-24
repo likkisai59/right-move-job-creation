@@ -48,12 +48,9 @@ const HomePage = () => {
       if (!ev.event_date) return;
       const d = new Date(ev.event_date + 'T00:00:00');
       const titleLower = (ev.title || '').toLowerCase();
-      const isDobOrDoj = /\b(dob|doj|birthday|anniversary)\b/.test(titleLower);
-
-      if (isDobOrDoj && d.getTime() !== todayStart.getTime()) {
+      if (/\b(dob|doj|birthday|anniversary)\b/.test(titleLower)) {
         return;
       }
-
       if (d >= todayStart && d <= monthEnd && items.length < 12) {
         let tag = ev.event_type === 'fixed_leave' || ev.event_type === 'optional_leave' ? 'Holiday' : ev.event_type === 'festival' ? 'Festival' : 'Upcoming Event';
         let photo = null;
@@ -387,7 +384,7 @@ const HomePage = () => {
         {/* Admin Modules */}
         <div>
           <h2 className="text-base font-bold text-slate-900 border-l-4 border-blue-600 pl-2.5 mb-4">
-            Admin Modules
+            Modules
           </h2>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-4">
             {mainModules.map((mod) => {

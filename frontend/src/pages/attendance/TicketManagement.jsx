@@ -87,6 +87,7 @@ const TicketManagement = () => {
     { key: 'assigned_to', header: 'Assigned To' },
     { key: 'raised_on', header: 'Raised On', render: (val) => formatDate(val) },
     { key: 'resolved_on', header: 'Resolved On', render: (val) => val ? formatDate(val) : '-' },
+    { key: 'comments', header: 'Comments', render: (val) => <span className="text-slate-600 whitespace-pre-line">{val || '—'}</span> },
   ];
 
   return (
