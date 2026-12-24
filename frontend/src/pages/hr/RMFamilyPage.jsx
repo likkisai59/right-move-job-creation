@@ -117,6 +117,16 @@ const RMFamilyPage = () => {
                         <div className="min-w-0">
                           <p className="text-sm font-semibold text-slate-800 truncate">{`${emp.firstName || ''} ${emp.lastName || ''}`.trim()}</p>
                           <p className="text-xs text-slate-500 truncate">{emp.designation || '—'}</p>
+                          {emp.contactNumberOffice && (
+                            <p className="text-[11px] text-slate-600 truncate mt-0.5">
+                              {emp.countrycodeOfficeContact ? `${emp.countrycodeOfficeContact} ` : ''}{emp.contactNumberOffice}
+                            </p>
+                          )}
+                          {(emp.email || emp.personalEmail) && (
+                            <p className="text-[11px] text-slate-500 truncate">
+                              {emp.email || emp.personalEmail}
+                            </p>
+                          )}
                           {emp.assignedBusinessUnit && (
                             <p className="text-[11px] text-emerald-600 font-medium truncate flex items-center gap-1 mt-0.5">
                               <Building size={10} />

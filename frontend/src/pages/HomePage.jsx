@@ -52,27 +52,15 @@ const HomePage = () => {
         return;
       }
       if (d >= todayStart && d <= monthEnd && items.length < 12) {
-        let tag = ev.event_type === 'fixed_leave' || ev.event_type === 'optional_leave' ? 'Holiday' : ev.event_type === 'festival' ? 'Festival' : 'Upcoming Event';
-        let photo = null;
-        if (isDobOrDoj) {
-          tag = titleLower.includes('dob') || titleLower.includes('birthday') ? 'Birthday' : 'Work Anniversary';
-          const matchedEmp = employeesList.find((emp) => {
-            const fullName = `${emp.firstName || ''} ${emp.lastName || ''}`.trim().toLowerCase();
-            return fullName && titleLower.includes(fullName);
-          });
-          if (matchedEmp) {
-            photo = matchedEmp.photoUrl || matchedEmp.profile_photo || matchedEmp.profilePhoto || matchedEmp.photo_url || matchedEmp.photo || null;
-          }
-        }
+        const tag = ev.event_type === 'fixed_leave' || ev.event_type === 'optional_leave' ? 'Holiday' : ev.event_type === 'festival' ? 'Festival' : 'Upcoming Event';
         items.push({
           tag,
           title: ev.title,
           subtitle: ev.description || '',
-          photo,
           eventDate: String(d.getDate()).padStart(2, '0'),
           eventMonth: MONTHS_SHORT[d.getMonth()],
           eventRange: `${d.getDate()} ${MONTHS_SHORT[d.getMonth()]} ${d.getFullYear()}`,
-          accent: isDobOrDoj ? (tag === 'Birthday' ? 'rose' : 'blue') : 'purple',
+          accent: 'purple',
         });
       }
     });
