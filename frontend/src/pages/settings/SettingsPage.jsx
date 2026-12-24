@@ -510,7 +510,7 @@ const SettingsPage = () => {
                                   <input
                                     type="number"
                                     min="0"
-                                    step="0.5"
+                                    step="0.25"
                                     value={monthlyQuotaValues[item.id] !== undefined ? monthlyQuotaValues[item.id] : 0}
                                     onChange={(e) => {
                                       const val = e.target.value;

@@ -68,6 +68,7 @@ const mapToFrontend = (data) => {
     reportingDesignation: data.reporting_designation || '',  // pre-populate from backend if available
     systemRole: data.system_role || 'unassigned',
     workMode: data.work_mode,
+    work_location: data.work_location,
     ctc: data.ctc,
     compliance: data.compliance,
 
@@ -156,6 +157,7 @@ const mapToBackend = (data) => {
     reportingTo: 'reporting_to',
     reportingDesignation: 'reporting_designation',
     workMode: 'work_mode',
+    work_location: 'work_location',
     ctc: 'ctc',
     compliance: 'compliance',
     systemAssigned: 'system_assigned',
