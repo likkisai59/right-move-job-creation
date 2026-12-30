@@ -1,10 +1,84 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { Users, ArrowLeft, Building } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import PageContainer from '../../components/layout/PageContainer';
 import Button from '../../components/common/Button';
 import { fetchEmployees } from '../../api/employeesApi';
 import { getSecureMediaUrl } from '../../utils/mediaUtils';
+
+const EmployeeCard = ({ emp }) => {
+  const fullName = `${emp.firstName || ''} ${emp.lastName || ''}`.trim();
+  const initials = `${(emp.firstName || 'R')[0]}${(emp.lastName || 'M')[0]}`.toUpperCase();
+  const officeContact = emp.contactNumberOffice
+    ? `${emp.countrycodeOfficeContact ? `${emp.countrycodeOfficeContact} ` : ''}${emp.contactNumberOffice}`
+    : null;
+  const emailId = emp.email || emp.personalEmail || null;
+
+  return (
+    <div className="w-60 bg-white rounded-xl border border-gray-200 p-3.5 flex items-start gap-3 hover:border-emerald-300 hover:shadow-md transition-all text-left shrink-0">
+      <div className="w-10 h-10 rounded-full bg-emerald-50 flex items-center justify-center text-emerald-700 font-bold text-sm shrink-0 overflow-hidden mt-0.5">
+        {emp.photoUrl ? (
+          <img src={getSecureMediaUrl(emp.photoUrl)} alt={fullName} className="w-full h-full object-cover" />
+        ) : (
+          initials
+        )}
+      </div>
+      <div className="min-w-0 flex-1">
+        <p className="text-sm font-semibold text-slate-800 truncate">{fullName || '—'}</p>
+        <p className="text-xs text-slate-500 truncate">{emp.designation || '—'}</p>
+        {officeContact && <p className="text-[11px] text-slate-600 truncate mt-0.5">{officeContact}</p>}
+        {emailId && <p className="text-[11px] text-slate-500 truncate">{emailId}</p>}
+        {emp.assignedBusinessUnit && (
+          <p className="text-[11px] text-emerald-600 font-medium truncate flex items-center gap-1 mt-1">
+            <Building size={10} className="shrink-0" />
+            <span className="truncate">{emp.assignedBusinessUnit}</span>
+          </p>
+        )}
+      </div>
+    </div>
+  );
+};
+
+const OrgNode = ({ node }) => {
+  const hasChildren = node.children && node.children.length > 0;
+
+  return (
+    <div className="flex flex-col items-center">
+      <EmployeeCard emp={node} />
+
+      {hasChildren && (
+        <>
+          {/* Vertical line down from parent */}
+          <div className="w-0.5 h-6 bg-emerald-200" />
+          {/* Children row */}
+          <div className="flex items-start justify-center">
+            {node.children.map((child, idx) => {
+              const isFirst = idx === 0;
+              const isLast = idx === node.children.length - 1;
+              const isOnly = node.children.length === 1;
+
+              return (
+                <div key={child.id} className="flex flex-col items-center relative px-3">
+                  {/* Horizontal connector bar */}
+                  {!isOnly && (
+                    <div
+                      className={`absolute top-0 h-0.5 bg-emerald-200 ${
+                        isFirst ? 'left-1/2 right-0' : isLast ? 'left-0 right-1/2' : 'left-0 right-0'
+                      }`}
+                    />
+                  )}
+                  {/* Vertical line down to child */}
+                  <div className="w-0.5 h-6 bg-emerald-200" />
+                  <OrgNode node={child} />
+                </div>
+              );
+            })}
+          </div>
+        </>
+      )}
+    </div>
+  );
+};
 
 const RMFamilyPage = () => {
   const navigate = useNavigate();
@@ -18,51 +92,41 @@ const RMFamilyPage = () => {
       .finally(() => setLoading(false));
   }, []);
 
-  // Organisation hierarchy levels:
-  // 1. Super Admin / Director
-  // 2. Senior Managers / HR / Admin Admin
-  // 3. Managers / Team Leads
-  // 4. Team Members
-  const getLevel = (emp) => {
-    const role = (emp.systemRole || '').toLowerCase();
-    const desig = (emp.designation || '').toLowerCase();
+  const roots = useMemo(() => {
+    if (!employees.length) return [];
 
-    if (role === 'super_admin' || desig.includes('director') || desig.includes('ceo') || desig.includes('founder')) {
-      return 0;
-    }
-    if (
-      desig.includes('sr.manager') ||
-      desig.includes('sr manager') ||
-      desig.includes('senior manager') ||
-      role === 'hr' ||
-      role === 'admin_admin'
-    ) {
-      return 1;
-    }
-    if (
-      desig.includes('manager') ||
-      desig.includes('team lead') ||
-      desig.includes('atl') ||
-      desig.includes('lead') ||
-      role === 'leader'
-    ) {
-      return 2;
-    }
-    return 3;
-  };
+    const nodesById = new Map();
+    const lookup = new Map();
 
-  const levels = [
-    { title: 'Leadership / Directors', items: [] },
-    { title: 'Senior Managers & HR', items: [] },
-    { title: 'Managers & Team Leads', items: [] },
-    { title: 'Team Members', items: [] },
-  ];
+    employees.forEach((emp) => {
+      const node = { ...emp, children: [] };
+      nodesById.set(emp.id, node);
+      const fullName = `${emp.firstName || ''} ${emp.lastName || ''}`.trim().toLowerCase();
+      if (fullName) lookup.set(fullName, node);
+      if (emp.employeeId) lookup.set(String(emp.employeeId).trim().toLowerCase(), node);
+      lookup.set(String(emp.id), node);
+    });
 
-  employees.forEach((emp) => {
-    levels[getLevel(emp)].items.push(emp);
-  });
+    const rootNodes = [];
+    nodesById.forEach((node) => {
+      const ref = String(node.reportingTo || node.reporting_to || '').trim().toLowerCase();
+      const parent = ref ? lookup.get(ref) : null;
+      if (parent && parent.id !== node.id) {
+        parent.children.push(node);
+      } else {
+        rootNodes.push(node);
+      }
+    });
 
-  const activeLevels = levels.filter((lvl) => lvl.items.length > 0);
+    // Sort roots so Director / Super Admin appear first
+    rootNodes.sort((a, b) => {
+      const aTop = a.systemRole === 'super_admin' || (a.designation || '').toLowerCase().includes('director') ? 0 : 1;
+      const bTop = b.systemRole === 'super_admin' || (b.designation || '').toLowerCase().includes('director') ? 0 : 1;
+      return aTop - bTop;
+    });
+
+    return rootNodes;
+  }, [employees]);
 
   return (
     <PageContainer>
@@ -83,63 +147,15 @@ const RMFamilyPage = () => {
 
         {loading ? (
           <div className="bg-white rounded-xl border border-gray-200 py-8 text-center text-gray-500">Loading RM Family...</div>
-        ) : activeLevels.length === 0 ? (
+        ) : roots.length === 0 ? (
           <div className="bg-white rounded-xl border border-gray-200 py-8 text-center text-gray-500">No active employees found.</div>
         ) : (
-          <div className="py-4 space-y-2">
-            {activeLevels.map((level, idx) => (
-              <React.Fragment key={level.title}>
-                {idx > 0 && (
-                  <div className="flex justify-center">
-                    <div className="w-0.5 h-8 bg-emerald-200"></div>
-                  </div>
-                )}
-                <div className="space-y-3">
-                  <div className="flex items-center justify-center gap-2">
-                    <span className="text-xs font-bold text-slate-500 uppercase tracking-wider">{level.title}</span>
-                    <span className="text-[10px] font-bold bg-emerald-50 text-emerald-700 px-2 py-0.5 rounded-full">
-                      {level.items.length}
-                    </span>
-                  </div>
-                  <div className="flex flex-wrap justify-center gap-4">
-                    {level.items.map((emp) => (
-                      <div
-                        key={emp.id}
-                        className="w-64 bg-white rounded-xl border border-gray-200 p-4 flex items-center gap-3 hover:border-emerald-300 hover:shadow-sm transition-all"
-                      >
-                        <div className="w-11 h-11 rounded-full bg-emerald-50 flex items-center justify-center text-emerald-700 font-bold text-sm shrink-0 overflow-hidden">
-                          {emp.photoUrl ? (
-                            <img src={getSecureMediaUrl(emp.photoUrl)} alt={`${emp.firstName} ${emp.lastName}`} className="w-full h-full object-cover" />
-                          ) : (
-                            `${(emp.firstName || 'R')[0]}${(emp.lastName || 'M')[0]}`.toUpperCase()
-                          )}
-                        </div>
-                        <div className="min-w-0">
-                          <p className="text-sm font-semibold text-slate-800 truncate">{`${emp.firstName || ''} ${emp.lastName || ''}`.trim()}</p>
-                          <p className="text-xs text-slate-500 truncate">{emp.designation || '—'}</p>
-                          {emp.contactNumberOffice && (
-                            <p className="text-[11px] text-slate-600 truncate mt-0.5">
-                              {emp.countrycodeOfficeContact ? `${emp.countrycodeOfficeContact} ` : ''}{emp.contactNumberOffice}
-                            </p>
-                          )}
-                          {(emp.email || emp.personalEmail) && (
-                            <p className="text-[11px] text-slate-500 truncate">
-                              {emp.email || emp.personalEmail}
-                            </p>
-                          )}
-                          {emp.assignedBusinessUnit && (
-                            <p className="text-[11px] text-emerald-600 font-medium truncate flex items-center gap-1 mt-0.5">
-                              <Building size={10} />
-                              {emp.assignedBusinessUnit}
-                            </p>
-                          )}
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              </React.Fragment>
-            ))}
+          <div className="bg-white/60 rounded-2xl border border-gray-200 p-6 overflow-x-auto">
+            <div className="inline-flex flex-col items-center min-w-full gap-10">
+              {roots.map((root) => (
+                <OrgNode key={root.id} node={root} />
+              ))}
+            </div>
           </div>
         )}
       </div>
