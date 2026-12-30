@@ -1,9 +1,10 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useForm, Controller } from 'react-hook-form';
-import { Upload, CheckCircle2, Loader2, AlertCircle, ChevronLeft, ChevronRight } from 'lucide-react';
+import { Upload, CheckCircle2, Loader2, AlertCircle, ChevronLeft, ChevronRight, ChevronDown } from 'lucide-react';
 import Input from '../common/Input';
 import Select from '../common/Select';
 import SearchableSelect from '../common/SearchableSelect';
+import ScrollableSelect from '../common/ScrollableSelect';
 import Button from '../common/Button';
 import {
   EMPLOYEE_STATUS_OPTIONS,
@@ -182,6 +183,18 @@ const EmployeeForm = ({ initialData, onSubmit, onCancel, isSubmitting }) => {
   const [designations, setDesignations] = useState([]);
   const [businessUnits, setBusinessUnits] = useState([]);
   const [workModes, setWorkModes] = useState([]);
+  const [isReportingDesigOpen, setIsReportingDesigOpen] = useState(false);
+  const reportingDesigRef = useRef(null);
+
+  useEffect(() => {
+    const handleClickOutside = (e) => {
+      if (reportingDesigRef.current && !reportingDesigRef.current.contains(e.target)) {
+        setIsReportingDesigOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
 
   // Access check based on System Role
   const systemRole = getSystemRole();
@@ -423,7 +436,7 @@ const EmployeeForm = ({ initialData, onSubmit, onCancel, isSubmitting }) => {
     if (selectedReportingDesignation && allEmployees.length > 0) {
       const options = allEmployees
         .filter(emp =>
-          emp.systemRole === selectedReportingDesignation &&
+          emp.designation === selectedReportingDesignation &&
           (emp.status === 'Active' || `${emp.firstName} ${emp.lastName}`.trim() === initialData?.reportingTo)
         )
         .map(emp => `${emp.firstName} ${emp.lastName}`.trim());
@@ -443,7 +456,7 @@ const EmployeeForm = ({ initialData, onSubmit, onCancel, isSubmitting }) => {
     new Map(
       allEmployees
         .filter(emp =>
-          emp.systemRole === selectedReportingDesignation &&
+          emp.designation === selectedReportingDesignation &&
           (emp.status === 'Active' || `${emp.firstName} ${emp.lastName}`.trim() === initialData?.reportingTo)
         )
         .map(emp => {
@@ -813,7 +826,7 @@ const EmployeeForm = ({ initialData, onSubmit, onCancel, isSubmitting }) => {
             </div>
 
             <div className="flex flex-col gap-1.5">
-              <label className="text-sm font-medium text-gray-700">Emergency Contact Number (Office) <span className="text-red-500">*</span></label>
+              <label className="text-sm font-medium text-gray-700">Emergency Contact Number <span className="text-red-500">*</span></label>
               <div className="flex gap-2">
                 <div className="w-28">
                   <Select
@@ -1096,7 +1109,14 @@ const EmployeeForm = ({ initialData, onSubmit, onCancel, isSubmitting }) => {
                 onChange={(e) => setValue('work_location', e.target.value, { shouldDirty: true })}
               />
             )}
-            <Select label="Designation" options={designations} disabled={isHrDisabled} {...register('designation')} />
+            <ScrollableSelect
+              label="Designation"
+              options={designations}
+              value={watch('designation') || ''}
+              onChange={(val) => setValue('designation', val, { shouldDirty: true })}
+              placeholder="Select Designation"
+              disabled={isHrDisabled}
+            />
             <Select
               label="Type of Employment"
               options={[
@@ -1131,22 +1151,23 @@ const EmployeeForm = ({ initialData, onSubmit, onCancel, isSubmitting }) => {
           {/* 5. Reporting Details */}
           <SectionTitle>Reporting Details</SectionTitle>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-5 mb-8">
-            <Select
+            <ScrollableSelect
               label="Reporting Designation"
+              options={designations}
+              value={watch('reportingDesignation') || ''}
+              onChange={(val) => setValue('reportingDesignation', val, { shouldDirty: true })}
+              placeholder="Select Designation"
               disabled={isHrDisabled}
-              options={[
-                { value: '', label: 'Select Reporting Role' },
-                { value: 'super_admin', label: 'Super Admin' },
-                { value: 'admin_admin', label: 'Admin Admin' },
-                { value: 'hr', label: 'HR' },
-                { value: 'leader', label: 'Leader (Team Lead)' },
-                { value: 'admin_user', label: 'Admin User' },
-                { value: 'user', label: 'User' },
-              ]}
-              {...register('reportingDesignation')}
             />
             <Select label="Reporting To" options={reportingManagerOptions} disabled={isHrDisabled} {...register('reportingTo')} />
-            <Select label="Assigned Business Unit" options={businessUnits} disabled={isHrDisabled} {...register('assignedBusinessUnit')} />
+            <ScrollableSelect
+              label="Assigned Business Unit"
+              options={businessUnits}
+              value={watch('assignedBusinessUnit') || ''}
+              onChange={(val) => setValue('assignedBusinessUnit', val, { shouldDirty: true })}
+              placeholder="Select Business Unit"
+              disabled={isHrDisabled}
+            />
           </div>
         </div>
       )}
