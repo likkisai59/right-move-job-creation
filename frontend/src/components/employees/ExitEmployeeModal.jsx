@@ -311,17 +311,37 @@ const ExitEmployeeModal = ({ isOpen, onClose, employees = [], onSuccess, initial
               </div>
 
               {/* Admin Exit Checklist */}
-              <div className="border border-gray-200 rounded-lg p-4 space-y-2">
+              <div className="border border-gray-200 rounded-lg p-4 space-y-2.5">
                 <h3 className="text-sm font-bold text-slate-900">Admin Employee Exit Checklist</h3>
-                <p className="text-xs text-gray-500">Asset handover / ID card / System access notes</p>
-                <textarea
-                  rows={2}
-                  value={adminChecklist.notes}
-                  disabled={!canEditAdmin}
-                  onChange={(e) => setAdminChecklist({ notes: e.target.value })}
-                  placeholder="Optional admin checklist notes..."
-                  className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm"
-                />
+                {[
+                  { key: 'sim_card_collected', label: 'SIM card collected' },
+                  { key: 'whatsapp_backup_taken', label: 'WhatsApp backup taken' },
+                  { key: 'gmail_removed_from_phone', label: 'Gmail ID removed from phone' },
+                  { key: 'pc_laptop_collected', label: 'PC / Laptop collected' },
+                  { key: 'gmail_password_changed', label: 'Gmail ID password changed' },
+                  { key: 'linkedin_password_changed', label: 'LinkedIn account password changed' },
+                  { key: 'removed_from_whatsapp_groups', label: 'Removed from WhatsApp groups' },
+                  { key: 'id_card_collected', label: 'ID card collected' },
+                  { key: 'outlook_backup_taken', label: 'Outlook backup taken' },
+                  { key: 'outlook_mail_deleted', label: 'Outlook mail ID deleted' },
+                  { key: 'removed_from_insurance', label: 'Removed from insurance policy' },
+                  { key: 'removed_from_biometric', label: 'Removed from biometric system' },
+                ].map((item) => (
+                  <div key={item.key} className="flex items-center justify-between text-sm">
+                    <span className="text-gray-700">{item.label}</span>
+                    <select
+                      value={adminChecklist[item.key] || ''}
+                      disabled={!canEditAdmin}
+                      onChange={(e) => setAdminChecklist({ ...adminChecklist, [item.key]: e.target.value })}
+                      className="rounded-md border border-gray-300 px-2.5 py-1 text-sm disabled:opacity-70"
+                    >
+                      <option value="">Select</option>
+                      <option value="Yes">Yes</option>
+                      <option value="No">No</option>
+                      <option value="NA">NA</option>
+                    </select>
+                  </div>
+                ))}
               </div>
 
               {/* Account Exit Checklist */}
@@ -347,7 +367,7 @@ const ExitEmployeeModal = ({ isOpen, onClose, employees = [], onSuccess, initial
             Cancel
           </Button>
           <Button type="button" variant="danger" onClick={handleSubmit} disabled={saving}>
-            {saving ? 'Inactivating...' : 'Inactivate Employee'}
+            {saving ? 'Exiting...' : 'Exit Employee'}
           </Button>
         </div>
       </div>

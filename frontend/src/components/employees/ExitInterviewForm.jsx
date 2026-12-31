@@ -584,7 +584,7 @@ const ExitInterviewForm = ({ employee, exitDetails, value = {}, onChange }) => {
             />
           </div>
           <div>
-            <label className="block text-xs font-semibold text-slate-700 mb-1">Interview Taken By</label>
+            <label className="block text-xs font-semibold text-slate-700 mb-1">Interview Conducted By</label>
             <input
               type="text"
               value={value.interview_taken_by || ''}

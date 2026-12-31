@@ -195,7 +195,7 @@ const EmployeeListPage = () => {
                 onClick={() => setIsExitModalOpen(true)}
                 icon={UserX}
               >
-                Inactivate Employee
+                Exit Employee
               </Button>
               <Button onClick={() => navigate('/employees/create')} icon={UserPlus}>
                 Add New Employee
