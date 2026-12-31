@@ -44,27 +44,6 @@ const Sidebar = ({ collapsed, onToggle }) => {
         collapsed ? 'w-16' : 'w-60',
       ].join(' ')}
     >
-      {/* Logo */}
-      <div className="flex items-center h-16 px-4 border-b border-slate-700/60">
-        <div className="flex items-center min-w-0">
-          {collapsed ? (
-            <div className="bg-white rounded-md px-1.5 py-1 flex items-center justify-center shrink-0">
-              <span className="text-[11px] font-black tracking-tight leading-none">
-                <span className="text-[#0088FF]">R</span>
-                <span className="text-black">M</span>
-              </span>
-            </div>
-          ) : (
-            <div className="bg-white rounded-md px-3 py-1.5 flex items-center justify-center shadow-sm">
-              <span className="text-sm font-black tracking-tight leading-none">
-                <span className="text-[#0088FF]">RIGHT </span>
-                <span className="text-black">MOVE</span>
-              </span>
-            </div>
-          )}
-        </div>
-      </div>
-
       {/* Toggle button */}
       <div className="flex justify-end px-3 py-3">
         <button

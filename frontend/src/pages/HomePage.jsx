@@ -276,16 +276,6 @@ const HomePage = () => {
       <div className="space-y-7">
         {/* Greeting Header */}
         <div className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-sky-50 via-blue-50 to-indigo-100 border border-blue-100 p-6">
-          {/* Decorative RIGHT MOVE logo (top-right) */}
-          <div className="absolute right-6 top-4 hidden lg:flex items-center opacity-90 pointer-events-none">
-            <div className="bg-white/95 rounded-lg px-4 py-2 shadow-md flex items-center justify-center">
-              <span className="text-lg font-black tracking-tight leading-none">
-                <span className="text-[#0088FF]">RIGHT </span>
-                <span className="text-black">MOVE</span>
-              </span>
-            </div>
-          </div>
-
           <h1 className="text-2xl font-bold text-slate-900 relative">
             {greeting}, {firstName}!
           </h1>

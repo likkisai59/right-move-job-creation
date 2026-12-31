@@ -118,31 +118,6 @@ const AppRoutes = () => {
       {/* Employee Portal Login (Redirects seamlessly to Attendance Portal) */}
       <Route path="/attendance-login" element={<Navigate to="/attendance/portal/mark" replace />} />
 
-      {/* Employee Portal (Protected) */}
-      <Route
-        path="/attendance/portal"
-        element={
-          <EmployeeProtectedRoute>
-            <AttendancePortalLayout />
-          </EmployeeProtectedRoute>
-        }
-      >
-        <Route index element={<AttendanceIndexRedirect />} />
-        <Route path="tasks" element={<TemporaryLeaveOnlyRoute><AssignedTasks /></TemporaryLeaveOnlyRoute>} />
-        <Route path="leaves" element={<LeaveManagement />} />
-        <Route
-          path="approvals"
-          element={
-            <ManagerProtectedRoute>
-              <ManageApprovals />
-            </ManagerProtectedRoute>
-          }
-        />
-        <Route path="status" element={<AttendanceStatus />} />
-        <Route path="tickets" element={<TicketManagement />} />
-        <Route path="profile" element={<TemporaryLeaveOnlyRoute><MyProfilePage /></TemporaryLeaveOnlyRoute>} />
-      </Route>
-
       {/* Admin Dashboard & CRM Routes */}
       <Route
         path="/*"
@@ -166,6 +141,31 @@ const AppRoutes = () => {
                     <Route path="/hr-policies" element={<HRPoliciesPage />} />
                     <Route path="/about-company" element={<AboutCompanyPage />} />
                     <Route path="/company-calendar" element={<HRCalendarPage readOnly />} />
+
+                    {/* Employee Portal (RMEP) */}
+                    <Route
+                      path="/attendance/portal"
+                      element={
+                        <EmployeeProtectedRoute>
+                          <AttendancePortalLayout />
+                        </EmployeeProtectedRoute>
+                      }
+                    >
+                      <Route index element={<AttendanceIndexRedirect />} />
+                      <Route path="tasks" element={<TemporaryLeaveOnlyRoute><AssignedTasks /></TemporaryLeaveOnlyRoute>} />
+                      <Route path="leaves" element={<LeaveManagement />} />
+                      <Route
+                        path="approvals"
+                        element={
+                          <ManagerProtectedRoute>
+                            <ManageApprovals />
+                          </ManagerProtectedRoute>
+                        }
+                      />
+                      <Route path="status" element={<AttendanceStatus />} />
+                      <Route path="tickets" element={<TicketManagement />} />
+                      <Route path="profile" element={<TemporaryLeaveOnlyRoute><MyProfilePage /></TemporaryLeaveOnlyRoute>} />
+                    </Route>
 
                     {/* Admin Central */}
                     <Route path="/admin-central" element={<PermissionProtectedRoute action="view_admin_central"><AdminCentralPage /></PermissionProtectedRoute>} />

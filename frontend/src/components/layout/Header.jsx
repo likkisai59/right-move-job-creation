@@ -72,6 +72,14 @@ const Header = ({ onSidebarToggle }) => {
         <Menu size={20} />
       </button>
 
+      {/* Brand logo */}
+      <div className="flex items-center select-none">
+        <span className="text-2xl sm:text-3xl font-black tracking-tight leading-none">
+          <span className="text-[#0088FF]">RIGHT </span>
+          <span className="text-black">MOVE</span>
+        </span>
+      </div>
+
       {/* Spacer (search bar removed as per requirements) */}
       <div className="flex-1" />
 

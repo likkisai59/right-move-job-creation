@@ -66,19 +66,13 @@ const AttendancePortalLayout = () => {
       <header className="bg-white border-b border-gray-200 sticky top-0 z-50">
         <div className="max-w-7xl mx-auto px-4 h-16 flex items-center justify-between">
 
-          {/* Logo / Title */}
-          <div className="flex items-center gap-3">
-            <div className="bg-white rounded-md px-2.5 py-1 border border-gray-200 flex items-center justify-center shadow-sm">
-              <span className="text-sm font-black tracking-tight leading-none">
-                <span className="text-[#0088FF]">RIGHT </span>
-                <span className="text-black">MOVE</span>
-              </span>
-            </div>
+          {/* Title */}
+          <div className="flex items-center gap-3 shrink-0">
             <span className="font-bold text-gray-800 hidden md:inline">Employee Portal</span>
           </div>
 
           {/* Nav Links */}
-          <nav className="hidden lg:flex items-center gap-1">
+          <nav className="hidden lg:flex flex-1 items-center justify-between ml-8">
             {navItems.map((item) => {
               if (item.disabled) {
                 return (
@@ -110,27 +104,6 @@ const AttendancePortalLayout = () => {
               );
             })}
           </nav>
-
-          {/* User & Signout */}
-          <div className="flex items-center gap-4">
-            <div className="hidden sm:flex flex-col text-right">
-              <span className="text-sm font-bold text-gray-800">{employee.name}</span>
-              <span className="text-[10px] font-medium text-gray-400 uppercase tracking-wider">
-                {employee.designation}
-              </span>
-            </div>
-
-            <div className="h-8 w-px bg-gray-200 hidden sm:block" />
-
-            <button
-              onClick={handleSignOut}
-              className="flex items-center gap-2 text-gray-500 hover:text-red-600 transition-colors px-3 py-2 rounded-lg hover:bg-red-50"
-              title="Sign Out"
-            >
-              <LogOut size={18} />
-              <span className="text-sm font-medium hidden md:inline">Sign Out</span>
-            </button>
-          </div>
         </div>
       </header>
 
