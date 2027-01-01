@@ -18,9 +18,10 @@ import {
   PartyPopper,
 } from 'lucide-react';
 import PageContainer from '../components/layout/PageContainer';
-import { getCurrentEmployee, checkPermission } from '../api/authApi';
+import { getCurrentEmployee, checkPermission, hasNavPermission } from '../api/authApi';
 import { fetchHRCalendar } from '../api/hrCalendarApi';
 import { fetchEmployees } from '../api/employeesApi';
+import { getSecureMediaUrl } from '../utils/mediaUtils';
 
 const MONTHS_SHORT = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
 
@@ -31,7 +32,7 @@ const HomePage = () => {
   const [bannerIdx, setBannerIdx] = useState(0);
 
   const hour = new Date().getHours();
-  const greeting = hour < 12 ? 'Good Morning' : hour < 17 ? 'Good Afternoon' : 'Good Evening';
+  const greeting = hour < 12 ? 'Good Morning' : hour < 16 ? 'Good Afternoon' : 'Good Evening';
 
   const [calendarEvents, setCalendarEvents] = useState([]);
   const [employeesList, setEmployeesList] = useState([]);
@@ -39,14 +40,21 @@ const HomePage = () => {
   // ── Rotating banner: upcoming events/holidays + DOJ/DOB anniversaries ──
   const banners = useMemo(() => {
     const today = new Date();
+    const todayStart = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+    const monthEnd = new Date(today.getFullYear(), today.getMonth() + 1, 0);
     const items = [];
 
     calendarEvents.forEach((ev) => {
       if (!ev.event_date) return;
       const d = new Date(ev.event_date + 'T00:00:00');
-      if (d >= new Date(today.toDateString()) && items.length < 12) {
+      const titleLower = (ev.title || '').toLowerCase();
+      if (/\b(dob|doj|birthday|anniversary)\b/.test(titleLower)) {
+        return;
+      }
+      if (d >= todayStart && d <= monthEnd && items.length < 12) {
+        const tag = ev.event_type === 'fixed_leave' || ev.event_type === 'optional_leave' ? 'Holiday' : ev.event_type === 'festival' ? 'Festival' : 'Upcoming Event';
         items.push({
-          tag: ev.event_type === 'fixed_leave' || ev.event_type === 'optional_leave' ? 'Holiday' : ev.event_type === 'festival' ? 'Festival' : 'Upcoming Event',
+          tag,
           title: ev.title,
           subtitle: ev.description || '',
           eventDate: String(d.getDate()).padStart(2, '0'),
@@ -57,21 +65,21 @@ const HomePage = () => {
       }
     });
 
-    // Cyclic DOJ / DOB display for the next 45 days
-    const in45 = new Date(today.getTime() + 45 * 24 * 60 * 60 * 1000);
+    // DOJ / DOB display for today only (do not show future DOB or DOJ as upcoming events)
     employeesList.forEach((emp) => {
       if (emp.status !== 'Active') return;
       const name = `${emp.firstName || ''} ${emp.lastName || ''}`.trim();
+      const photo = emp.photoUrl || emp.profile_photo || emp.profilePhoto || emp.photo_url || emp.photo || null;
       if (emp.dateOfJoining) {
         const doj = new Date(emp.dateOfJoining + 'T00:00:00');
         const anniv = new Date(today.getFullYear(), doj.getMonth(), doj.getDate());
-        if (anniv < today) anniv.setFullYear(today.getFullYear() + 1);
-        if (anniv >= new Date(today.toDateString()) && anniv <= in45) {
+        if (anniv.getTime() === todayStart.getTime()) {
           const years = anniv.getFullYear() - doj.getFullYear();
           items.push({
             tag: 'Work Anniversary',
             title: `${name} — ${years} year${years === 1 ? '' : 's'} at RIGHT MOVE`,
             subtitle: `Date of Joining: ${emp.dateOfJoining}`,
+            photo,
             eventDate: String(anniv.getDate()).padStart(2, '0'),
             eventMonth: MONTHS_SHORT[anniv.getMonth()],
             eventRange: `${anniv.getDate()} ${MONTHS_SHORT[anniv.getMonth()]} ${anniv.getFullYear()}`,
@@ -82,12 +90,12 @@ const HomePage = () => {
       if (emp.dateOfBirth) {
         const dob = new Date(emp.dateOfBirth + 'T00:00:00');
         const bday = new Date(today.getFullYear(), dob.getMonth(), dob.getDate());
-        if (bday < new Date(today.toDateString())) bday.setFullYear(today.getFullYear() + 1);
-        if (bday <= in45) {
+        if (bday.getTime() === todayStart.getTime()) {
           items.push({
             tag: 'Birthday',
             title: `Happy Birthday ${name}!`,
             subtitle: '',
+            photo,
             eventDate: String(bday.getDate()).padStart(2, '0'),
             eventMonth: MONTHS_SHORT[bday.getMonth()],
             eventRange: `${bday.getDate()} ${MONTHS_SHORT[bday.getMonth()]} ${bday.getFullYear()}`,
@@ -101,12 +109,13 @@ const HomePage = () => {
   }, [calendarEvents, employeesList]);
 
   useEffect(() => {
-    fetchHRCalendar(new Date().getFullYear())
+    const now = new Date();
+    fetchHRCalendar(now.getFullYear(), now.getMonth() + 1)
       .then((res) => setCalendarEvents(res?.data || []))
-      .catch(() => {});
+      .catch(() => { });
     fetchEmployees({ status: 'Active' })
       .then((res) => setEmployeesList(res?.data || []))
-      .catch(() => {});
+      .catch(() => { });
   }, []);
 
   // Auto-rotate the banner every 6 seconds
@@ -121,23 +130,24 @@ const HomePage = () => {
   const showFallbackBanner = banners.length === 0;
   const activeBanners = showFallbackBanner
     ? [{
-        tag: 'Company Update',
-        title: 'Welcome to Right Move CRM',
-        subtitle: 'Your central workspace for recruitment and HR operations.',
-        eventDate: String(new Date().getDate()).padStart(2, '0'),
-        eventMonth: MONTHS_SHORT[new Date().getMonth()],
-        eventTitle: 'Have a great day at work!',
-        eventRange: `${new Date().getDate()} ${MONTHS_SHORT[new Date().getMonth()]} ${new Date().getFullYear()}`,
-      }]
+      tag: 'Company Update',
+      title: 'Welcome to Right Move CRM',
+      subtitle: 'Your central workspace for recruitment and HR operations.',
+      eventDate: String(new Date().getDate()).padStart(2, '0'),
+      eventMonth: MONTHS_SHORT[new Date().getMonth()],
+      eventTitle: 'Have a great day at work!',
+      eventRange: `${new Date().getDate()} ${MONTHS_SHORT[new Date().getMonth()]} ${new Date().getFullYear()}`,
+    }]
     : banners;
   const banner = activeBanners[Math.min(bannerIdx, activeBanners.length - 1)];
 
   const canAdminCentral = checkPermission('view_admin_central');
 
-  // Admin Modules — quick access cards (Home, Organisation, Job, Candidate, Admin Central, RMEP)
+  // Modules — quick access cards filtered by user's system_role
   const mainModules = [
     {
       title: 'Home',
+      navLabel: 'Home',
       description: 'Access company information and resources and more.',
       cta: 'Go to Home',
       icon: LayoutGrid,
@@ -148,6 +158,7 @@ const HomePage = () => {
     },
     {
       title: 'Organisation',
+      navLabel: 'Organizations',
       description: 'View and manage organization structure and information.',
       cta: 'Go to Organisation',
       icon: Building2,
@@ -158,6 +169,7 @@ const HomePage = () => {
     },
     {
       title: 'Jobs',
+      navLabel: 'Jobs',
       description: 'Explore all job openings across the company.',
       cta: 'Go to Jobs',
       icon: Briefcase,
@@ -168,6 +180,7 @@ const HomePage = () => {
     },
     {
       title: 'Candidate',
+      navLabel: 'Candidates',
       description: 'Track and manage candidates, interviews and pipeline.',
       cta: 'Go to Candidate',
       icon: Users,
@@ -178,6 +191,7 @@ const HomePage = () => {
     },
     {
       title: 'RMEP',
+      navLabel: 'RMEP',
       description: 'Access your personal workspace for leave and services.',
       cta: 'Go to RMEP',
       icon: CalendarCheck,
@@ -186,12 +200,9 @@ const HomePage = () => {
       ctaColor: 'text-emerald-600',
       path: '/attendance/portal',
     },
-  ];
-
-  // Admin Central access displayed according to the user's permissions
-  if (canAdminCentral) {
-    mainModules.push({
+    {
       title: 'Admin Central',
+      navLabel: 'Admin Central',
       description: 'Manage employee data, tickets, inventory and reports.',
       cta: 'Go to Admin Central',
       icon: ShieldCheck,
@@ -199,8 +210,19 @@ const HomePage = () => {
       iconBg: 'bg-rose-600 text-white',
       ctaColor: 'text-rose-600',
       path: '/admin-central',
-    });
-  }
+    },
+    {
+      title: 'HR Central',
+      navLabel: 'HR Central',
+      description: 'Manage employees, HR calendar, policies and HR operations.',
+      cta: 'Go to HR Central',
+      icon: Users,
+      gradient: 'from-indigo-50 to-blue-50 border-indigo-100',
+      iconBg: 'bg-indigo-600 text-white',
+      ctaColor: 'text-indigo-600',
+      path: '/hr-central',
+    },
+  ].filter((mod) => hasNavPermission(mod.navLabel));
 
   const resources = [
     {
@@ -254,24 +276,6 @@ const HomePage = () => {
       <div className="space-y-7">
         {/* Greeting Header */}
         <div className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-sky-50 via-blue-50 to-indigo-100 border border-blue-100 p-6">
-          {/* Decorative RIGHT MOVE flag illustration (top-right) */}
-          <div className="absolute right-6 top-4 hidden lg:flex items-end gap-3 opacity-90 pointer-events-none">
-            <div className="flex flex-col items-center">
-              <div className="relative">
-                <div className="w-14 h-9 rounded-md bg-gradient-to-br from-blue-600 to-indigo-600 shadow-md flex items-center justify-center">
-                  <span className="text-[9px] font-extrabold text-white tracking-wide">RIGHT MOVE</span>
-                </div>
-                <div className="w-0.5 h-10 bg-slate-400 ml-auto mr-2"></div>
-              </div>
-            </div>
-            <div className="flex -space-x-1.5 mb-1">
-              <div className="w-6 h-6 rounded-full bg-blue-200 border-2 border-white"></div>
-              <div className="w-6 h-6 rounded-full bg-indigo-200 border-2 border-white"></div>
-              <div className="w-6 h-6 rounded-full bg-sky-200 border-2 border-white"></div>
-              <div className="w-6 h-6 rounded-full bg-cyan-200 border-2 border-white"></div>
-            </div>
-          </div>
-
           <h1 className="text-2xl font-bold text-slate-900 relative">
             {greeting}, {firstName}!
           </h1>
@@ -292,9 +296,17 @@ const HomePage = () => {
 
             <div className="flex-1 flex flex-col md:flex-row items-start md:items-center justify-between gap-4 w-full">
               <div className="flex items-center gap-3">
-                <div className={`w-11 h-11 rounded-xl ${accent.iconWrap} flex items-center justify-center shrink-0`}>
-                  <AccentIcon size={22} />
-                </div>
+                {banner.photo ? (
+                  <img
+                    src={getSecureMediaUrl(banner.photo)}
+                    alt={banner.title}
+                    className="w-11 h-11 rounded-xl object-cover shrink-0 border border-slate-200"
+                  />
+                ) : (
+                  <div className={`w-11 h-11 rounded-xl ${accent.iconWrap} flex items-center justify-center shrink-0`}>
+                    <AccentIcon size={22} />
+                  </div>
+                )}
                 <div>
                   <span className={`inline-block text-[11px] font-semibold px-2.5 py-0.5 rounded-full ${accent.tag}`}>
                     {banner.tag}
@@ -350,7 +362,7 @@ const HomePage = () => {
         {/* Admin Modules */}
         <div>
           <h2 className="text-base font-bold text-slate-900 border-l-4 border-blue-600 pl-2.5 mb-4">
-            Admin Modules
+            Modules
           </h2>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
             {mainModules.map((mod) => {

@@ -201,6 +201,18 @@ def _seed_employee(db_session, **kw):
         employee_id="RM0099",
         first_name="Test",
         last_name="Recruiter",
+        blood_group="O+",
+        gender="Male",
+        contact_number="9000000099",
+        email="test.recruiter@rightmove.com",
+        date_of_birth=date(1995, 1, 1),
+        emergency_contact_number="9000000098",
+        aadhar_number="111122223333",
+        aadhar_url="https://example.com/aadhar.pdf",
+        pan_number="ABCDE1234H",
+        pan_url="https://example.com/pan.pdf",
+        photo_url="https://example.com/photo.jpg",
+        medical_condition="None",
         designation="Executive",
         system_role="user",
         status="Active",
@@ -311,7 +323,7 @@ def test_employee_inactivation_notifies_admins(client, db_session):
     res = client.post(f"/api/employees/{emp.id}/inactivate", json={})
     assert res.status_code == 200
 
-    notifs = db_session.query(Notification).filter(Notification.message.like("%exited%")).all()
+    notifs = db_session.query(Notification).filter(Notification.message.like("%inactivated%")).all()
     assert any("Test Recruiter" in n.message for n in notifs)
 
 
@@ -328,6 +340,18 @@ def _ensure_accounts_user(db_session):
         employee_id="RM0098",
         first_name="Accounts",
         last_name="Tester",
+        blood_group="A+",
+        gender="Female",
+        contact_number="9000000097",
+        email="accounts.tester@rightmove.com",
+        date_of_birth=date(1994, 1, 1),
+        emergency_contact_number="9000000096",
+        aadhar_number="444455556666",
+        aadhar_url="https://example.com/acct-aadhar.pdf",
+        pan_number="ABCDE1234J",
+        pan_url="https://example.com/acct-pan.pdf",
+        photo_url="https://example.com/acct-photo.jpg",
+        medical_condition="None",
         designation="Accounts Executive",
         system_role="account_user",
         status="Active",

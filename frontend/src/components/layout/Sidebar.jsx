@@ -2,7 +2,6 @@ import React from 'react';
 import { NavLink, useNavigate } from 'react-router-dom';
 import {
   Home,
-  LayoutDashboard,
   Briefcase,
   Users,
   Building2,
@@ -19,7 +18,6 @@ import { getSecureMediaUrl } from '../../utils/mediaUtils';
 
 const NAV_ITEMS = [
   { label: 'Home', path: '/home', icon: Home },
-  { label: 'Dashboard', path: '/dashboard', icon: LayoutDashboard },
   { label: 'Jobs', path: '/jobs', icon: Briefcase },
   { label: 'Candidates', path: '/candidates', icon: Users },
   { label: 'Organizations', path: '/organizations', icon: Building2 },
@@ -46,20 +44,6 @@ const Sidebar = ({ collapsed, onToggle }) => {
         collapsed ? 'w-16' : 'w-60',
       ].join(' ')}
     >
-      {/* Logo */}
-      <div className="flex items-center h-16 px-4 border-b border-slate-700/60">
-        <div className="flex items-center gap-3 min-w-0">
-          <div className="w-8 h-8 rounded-lg bg-blue-600 flex items-center justify-center text-white font-bold text-sm shrink-0">
-            {APP_SHORT}
-          </div>
-          {!collapsed && (
-            <span className="font-semibold text-sm text-white truncate">
-              {APP_NAME}
-            </span>
-          )}
-        </div>
-      </div>
-
       {/* Toggle button */}
       <div className="flex justify-end px-3 py-3">
         <button

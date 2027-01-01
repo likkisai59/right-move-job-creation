@@ -174,7 +174,7 @@ const HRPoliciesPage = () => {
                 ))}
               </ul>
               {pol.subsections && (
-                <div className="pl-3 pt-2 space-y-3 border-l-2 border-purple-100">
+                <div className="pl-3 pt-2 space-y-3">
                   {pol.subsections.map((sub) => (
                     <div key={sub.subtitle}>
                       <h3 className="text-xs font-bold text-slate-800">{sub.subtitle}</h3>

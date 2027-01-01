@@ -104,7 +104,7 @@ class EmployeeBase(BaseModel):
     basic_salary: Optional[float] = None
     onboarding_checklist: Optional[str] = None
     code_of_conduct_form: Optional[str] = None
-    date_of_exit: Optional[date] = None
+    date_of_exit: Optional[dt.date] = None
     reason_for_leaving: Optional[str] = None
     reporting_manager_at_exit: Optional[str] = None
     eligible_for_rehire: Optional[str] = None
@@ -186,7 +186,7 @@ class EmployeeBase(BaseModel):
     basic_salary: Optional[float] = None
     onboarding_checklist: Optional[str] = None
     code_of_conduct_form: Optional[str] = None
-    date_of_exit: Optional[date] = None
+    date_of_exit: Optional[dt.date] = None
     reason_for_leaving: Optional[str] = None
     reporting_manager_at_exit: Optional[str] = None
     eligible_for_rehire: Optional[str] = None
@@ -219,11 +219,14 @@ class EmployeeCreateRequest(EmployeeBase):
             ("date_of_birth", "Date of birth"),
             ("email", "Email"),
             ("contact_number", "Contact number"),
-            ("current_address", "Current address"),
-            ("permanent_address", "Permanent address"),
+            ("blood_group", "Blood group"),
+            ("emergency_contact_number", "Emergency contact number"),
+            ("medical_condition", "Medical condition"),
             ("aadhar_number", "Aadhar number"),
+            ("aadhar_url", "Aadhar URL"),
             ("pan_number", "PAN number"),
-            ("date_of_joining", "Date of joining"),
+            ("pan_url", "PAN URL"),
+            ("photo_url", "Photo URL"),
         ]
 
         missing = []
@@ -331,7 +334,7 @@ class EmployeeUpdateRequest(BaseModel):
     basic_salary: Optional[float] = None
     onboarding_checklist: Optional[str] = None
     code_of_conduct_form: Optional[str] = None
-    date_of_exit: Optional[date] = None
+    date_of_exit: Optional[dt.date] = None
     reason_for_leaving: Optional[str] = None
     reporting_manager_at_exit: Optional[str] = None
     eligible_for_rehire: Optional[str] = None

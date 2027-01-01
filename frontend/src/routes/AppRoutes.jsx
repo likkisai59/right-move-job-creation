@@ -2,7 +2,6 @@ import React, { useState } from 'react';
 import { Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import Sidebar from '../components/layout/Sidebar';
 import Header from '../components/layout/Header';
-import Dashboard from '../pages/Dashboard';
 import JobListPage from '../pages/jobs/JobListPage';
 import CreateJobPage from '../pages/jobs/CreateJobPage';
 import EditJobPage from '../pages/jobs/EditJobPage';
@@ -41,15 +40,13 @@ import DailyTrackerPage from '../pages/admin/DailyTrackerPage';
 import { isAuthenticated, checkPermission, getSystemRole } from '../api/authApi';
 
 // ── Attendance Portal Imports ────────────────────────────────
-import AttendanceLoginPage from '../pages/attendance/AttendanceLoginPage';
 import AttendancePortalLayout from '../components/attendance/AttendancePortalLayout';
-import AttendanceMarking from '../pages/attendance/AttendanceMarking';
 import LeaveManagement from '../pages/attendance/LeaveManagement';
-import AttendanceStatus from '../pages/attendance/AttendanceStatus';
 import ManageApprovals from '../pages/attendance/ManageApprovals';
 import AssignedTasks from '../pages/attendance/AssignedTasks';
 import TicketManagement from '../pages/attendance/TicketManagement';
 import MyProfilePage from '../pages/attendance/MyProfilePage';
+import AttendanceStatus from '../pages/attendance/AttendanceStatus';
 
 // ── Protected Route Component ────────────────────────────────
 const ProtectedRoute = ({ children }) => {
@@ -66,7 +63,7 @@ const ProtectedRoute = ({ children }) => {
 // ── Permission Protected Route Component ─────────────────────
 const PermissionProtectedRoute = ({ children, action }) => {
   if (!checkPermission(action)) {
-    return <Navigate to="/dashboard" replace />;
+    return <Navigate to="/home" replace />;
   }
   return children;
 };
@@ -86,7 +83,7 @@ const ManagerProtectedRoute = ({ children }) => {
   const allowedRoles = ['leader', 'admin_user', 'admin_admin', 'super_admin'];
 
   if (!allowedRoles.includes(role)) {
-    return <Navigate to="/attendance/portal/mark" replace />;
+    return <Navigate to="/attendance/portal/tasks" replace />;
   }
   return children;
 };
@@ -105,7 +102,7 @@ const AttendanceIndexRedirect = () => {
   if (role === 'temporary') {
     return <Navigate to="leaves" replace />;
   }
-  return <Navigate to="mark" replace />;
+  return <Navigate to="tasks" replace />;
 };
 
 const AppShell = ({ sidebarCollapsed, toggleSidebar, children }) => {
@@ -144,7 +141,7 @@ const AppRoutes = () => {
       <Route path="/login" element={<LoginPage />} />
 
       {/* Employee Portal Login (Redirects seamlessly to Attendance Portal) */}
-      <Route path="/attendance-login" element={<Navigate to="/attendance/portal/mark" replace />} />
+      <Route path="/attendance-login" element={<Navigate to="/attendance/portal/tasks" replace />} />
 
       {/* Main Application Shell — single persistent Sidebar + Header across ALL modules incl. RMEP */}
       <Route
@@ -162,10 +159,8 @@ const AppRoutes = () => {
                 }
               >
                 <Route index element={<AttendanceIndexRedirect />} />
-                <Route path="mark" element={<TemporaryLeaveOnlyRoute><AttendanceMarking /></TemporaryLeaveOnlyRoute>} />
                 <Route path="tasks" element={<TemporaryLeaveOnlyRoute><AssignedTasks /></TemporaryLeaveOnlyRoute>} />
                 <Route path="leaves" element={<LeaveManagement />} />
-                <Route path="status" element={<TemporaryLeaveOnlyRoute><AttendanceStatus /></TemporaryLeaveOnlyRoute>} />
                 <Route
                   path="approvals"
                   element={
@@ -174,7 +169,8 @@ const AppRoutes = () => {
                     </ManagerProtectedRoute>
                   }
                 />
-                <Route path="tickets" element={<TemporaryLeaveOnlyRoute><TicketManagement /></TemporaryLeaveOnlyRoute>} />
+                <Route path="status" element={<AttendanceStatus />} />
+                <Route path="tickets" element={<TicketManagement />} />
                 <Route path="profile" element={<TemporaryLeaveOnlyRoute><MyProfilePage /></TemporaryLeaveOnlyRoute>} />
               </Route>
 
@@ -185,7 +181,6 @@ const AppRoutes = () => {
               <Route path="/hr-policies" element={<HRPoliciesPage />} />
               <Route path="/about-company" element={<AboutCompanyPage />} />
               <Route path="/company-calendar" element={<HRCalendarPage readOnly />} />
-              <Route path="/dashboard" element={<Dashboard />} />
 
               {/* Admin Central */}
               <Route path="/admin-central" element={<PermissionProtectedRoute action="view_admin_central"><AdminCentralPage /></PermissionProtectedRoute>} />
@@ -219,6 +214,7 @@ const AppRoutes = () => {
               {/* HR Central & Employees */}
               <Route path="/hr-central" element={<PermissionProtectedRoute action="view_employees"><HRCentralPage /></PermissionProtectedRoute>} />
               <Route path="/hr-central/calendar" element={<PermissionProtectedRoute action="view_employees"><HRCalendarPage /></PermissionProtectedRoute>} />
+              <Route path="/hr-central/tickets" element={<PermissionProtectedRoute action="view_employees"><AdminTicketsPage /></PermissionProtectedRoute>} />
               <Route path="/hr-central/todo" element={<PermissionProtectedRoute action="view_employees"><HRTodoListPage /></PermissionProtectedRoute>} />
               <Route path="/hr-central/metrics" element={<PermissionProtectedRoute action="view_employees"><HRMetricsPage /></PermissionProtectedRoute>} />
               <Route path="/employees" element={<PermissionProtectedRoute action="view_employees"><EmployeeListPage /></PermissionProtectedRoute>} />
@@ -233,7 +229,7 @@ const AppRoutes = () => {
               <Route path="/settings" element={<PermissionProtectedRoute action="view_settings"><SettingsPage /></PermissionProtectedRoute>} />
 
               {/* Catch-all within protected area */}
-              <Route path="*" element={<Navigate to="/dashboard" replace />} />
+              <Route path="*" element={<Navigate to="/home" replace />} />
             </Routes>
           </AppShell>
         }

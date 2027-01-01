@@ -2,9 +2,8 @@ import React, { useState, useEffect } from 'react';
 import { NavLink, useNavigate, Outlet } from 'react-router-dom';
 import {
   CalendarCheck,
-  ClipboardList, PieChart, UserCircle, ArrowLeft, CheckSquare, Clock, Briefcase
+  ClipboardList, UserCircle, ArrowLeft, CheckSquare, Clock, Briefcase
 } from 'lucide-react';
-import { FEATURE_FLAGS } from '../../config/features';
 import { getCurrentEmployee, getSystemRole } from '../../api/authApi';
 import { getSecureMediaUrl } from '../../utils/mediaUtils';
 
@@ -36,24 +35,17 @@ const AttendancePortalLayout = () => {
     ];
   } else {
     navItems = [
-      { name: 'Assigned Tasks', path: '/attendance/portal/tasks', icon: Briefcase },
-      { name: 'Leave Management', path: '/attendance/portal/leaves', icon: ClipboardList },
-      { name: 'Attendance Status', path: '/attendance/portal/status', icon: PieChart },
-      { name: 'Tickets', path: '/attendance/portal/tickets', icon: CheckSquare },
       { name: 'My Profile', path: '/attendance/portal/profile', icon: UserCircle },
+      { name: 'Attendance Status', path: '/attendance/portal/status', icon: CalendarCheck },
+      { name: 'Tickets', path: '/attendance/portal/tickets', icon: CheckSquare },
+      { name: 'Leave Management', path: '/attendance/portal/leaves', icon: ClipboardList },
+      { name: 'Assigned Tasks', path: '/attendance/portal/tasks', icon: Briefcase },
     ];
 
     const allowedRoles = ['leader', 'admin_user', 'admin_admin', 'super_admin'];
     if (allowedRoles.includes(role)) {
       navItems.push({ name: 'Manage Approvals', path: '/attendance/portal/approvals', icon: CheckSquare });
     }
-
-    navItems.push({
-      name: 'Attendance Marking',
-      path: '/attendance/portal/mark',
-      icon: CalendarCheck,
-      disabled: !FEATURE_FLAGS.enableAttendanceMarking
-    });
   }
 
   return (

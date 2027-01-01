@@ -58,7 +58,7 @@ const Table = ({ columns, data, loading = false, onRowClick, filters = {}, onFil
                 {col.filterKey && col.filterType === 'select' && (
                   <div className="mt-1 font-normal normal-case">
                     <Select
-                      className="py-1.5 text-xs bg-white h-8"
+                      className="!py-1 !px-2.5 text-xs bg-white h-9 leading-normal"
                       containerClassName="gap-0"
                       placeholder={col.filterPlaceholder || "All"}
                       options={col.filterOptions || []}
@@ -70,7 +70,7 @@ const Table = ({ columns, data, loading = false, onRowClick, filters = {}, onFil
                 {col.filterKey && col.filterType === 'text' && (
                   <div className="mt-1 font-normal normal-case">
                     <Input
-                      className="py-1.5 text-xs bg-white h-8"
+                      className="!py-1 !px-2.5 text-xs bg-white h-9 leading-normal"
                       containerClassName="gap-0"
                       placeholder={col.filterPlaceholder || "Search..."}
                       value={filters[col.filterKey] || ''}
@@ -82,7 +82,7 @@ const Table = ({ columns, data, loading = false, onRowClick, filters = {}, onFil
                   <div className="mt-1 font-normal normal-case">
                     <Input
                       type="date"
-                      className="py-1.5 text-xs bg-white h-8"
+                      className="!py-1 !px-2.5 text-xs bg-white h-9 leading-normal"
                       containerClassName="gap-0"
                       value={filters[col.filterKey] || ''}
                       onChange={(e) => handleFilterChange(col.filterKey, e.target.value)}

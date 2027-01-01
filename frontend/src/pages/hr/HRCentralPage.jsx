@@ -1,6 +1,6 @@
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Users, Calendar, ClipboardList, BarChart3, ArrowRight } from 'lucide-react';
+import { Users, Calendar, ClipboardList, BarChart3, ArrowRight, Ticket } from 'lucide-react';
 import PageContainer from '../../components/layout/PageContainer';
 
 const HRCentralPage = () => {
@@ -37,6 +37,14 @@ const HRCentralPage = () => {
       icon: BarChart3,
       iconBg: 'bg-indigo-50 text-indigo-600',
       path: '/hr-central/metrics',
+      badge: null,
+    },
+    {
+      title: 'Tickets',
+      description: 'Manage raised tickets, update status and add comments',
+      icon: Ticket,
+      iconBg: 'bg-rose-50 text-rose-600',
+      path: '/hr-central/tickets',
       badge: null,
     },
   ];

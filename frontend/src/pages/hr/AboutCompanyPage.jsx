@@ -1,6 +1,6 @@
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Info, ArrowLeft, MapPin, Target, Eye } from 'lucide-react';
+import { ArrowLeft, MapPin, Target, Eye } from 'lucide-react';
 import PageContainer from '../../components/layout/PageContainer';
 import Button from '../../components/common/Button';
 
@@ -12,16 +12,11 @@ const AboutCompanyPage = () => {
       <div className="space-y-6">
         {/* Header Banner */}
         <div className="rounded-2xl bg-gradient-to-r from-amber-50 via-orange-50 to-amber-100 border border-amber-100 p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div className="flex items-center gap-4">
-            <div className="w-14 h-14 rounded-2xl bg-white/80 shadow-sm flex items-center justify-center text-amber-600 shrink-0">
-              <Info size={28} />
-            </div>
-            <div>
-              <h1 className="text-2xl font-bold text-slate-900">ABOUT RIGHT MOVE</h1>
-              <p className="text-sm font-medium text-amber-800 mt-0.5">
-                RIGHT MOVE – Connecting Right Talent to Right Opportunities.
-              </p>
-            </div>
+          <div>
+            <h1 className="text-2xl font-bold text-slate-900">ABOUT RIGHT MOVE</h1>
+            <p className="text-sm font-medium text-amber-800 mt-0.5">
+              RIGHT MOVE – Connecting Right Talent to Right Opportunities.
+            </p>
           </div>
           <Button variant="secondary" icon={ArrowLeft} onClick={() => navigate('/home')}>
             Back
@@ -47,9 +42,14 @@ const AboutCompanyPage = () => {
             <MapPin size={18} className="text-blue-600" />
             Office Locations
           </div>
-          <p className="text-sm text-slate-600 leading-relaxed">
-            Our head office is located at T313- Ashoka Mall, Next to Ranka Jewellers, Bund Garden Road, Pune, Maharashtra. Our another branch office is located at Landmark Building, 4th Floor, Above HDFC Bank Branch, Opposite Shoppers Orbit Mall, Vishrantwadi, Pune, Maharashtra.
-          </p>
+          <ul className="list-disc pl-5 space-y-2 text-sm text-slate-600 leading-relaxed">
+            <li>
+              Our head office is located at T313- Ashoka Mall, Next to Ranka Jewellers, Bund Garden Road, Pune, Maharashtra.
+            </li>
+            <li>
+              Our another branch office is located at Landmark Building, 4th Floor, Above HDFC Bank Branch, Opposite Shoppers Orbit Mall, Vishrantwadi, Pune, Maharashtra.
+            </li>
+          </ul>
         </div>
 
         {/* Mission & Vision */}

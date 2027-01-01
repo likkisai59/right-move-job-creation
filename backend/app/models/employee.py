@@ -1,4 +1,4 @@
-from sqlalchemy import Column, Integer, String, DateTime, Date, Float, Enum, func, Boolean
+from sqlalchemy import Column, Integer, String, DateTime, Date, Float, Enum, func, Boolean, Text
 from sqlalchemy.orm import relationship
 from app.core.database import Base
 
@@ -16,13 +16,13 @@ class Employee(Base):
     employee_id = Column(String(50), unique=True, nullable=False, index=True)
 
     # Personal details
-    first_name= Column(String(255), nullable=True)
-    last_name= Column(String(255), nullable=True)
-    blood_group= Column(String(10), nullable=True)
-    gender= Column(Enum('Male','Female','Other',name='gender'), nullable=True)
+    first_name= Column(String(255), nullable= False)
+    last_name= Column(String(255), nullable=False)
+    blood_group= Column(String(10), nullable=False)
+    gender= Column(Enum('Male','Female','Other',name='gender'), nullable=False)
     country_code= Column(String(10), nullable=True)
-    contact_number= Column(String(255), nullable=True)
-    email= Column(String(255), nullable=True) 
+    contact_number= Column(String(255), nullable=False)
+    email= Column(String(255), nullable=False) 
     permanent_address= Column(String(255), nullable=True) 
     current_address= Column(String(255), nullable=True) 
     
@@ -61,22 +61,22 @@ class Employee(Base):
     leave_records = relationship("Leave", back_populates="employee", cascade="all, delete-orphan")
 
     # Additional Personal & Verification details
-    date_of_birth= Column(Date, nullable=True)
+    date_of_birth= Column(Date, nullable=False)
     countrycode_office_contact= Column(String(10), nullable=True)
     contact_number_office= Column(String(255), nullable=True)
     countrycode_emergency_contact= Column(String(10), nullable=True)
-    emergency_contact_number= Column(String(255), nullable=True)
-    aadhar_number= Column(String(255), nullable=True)
-    aadhar_url= Column(String(255), nullable=True)
-    pan_number= Column(String(255), nullable=True)
-    pan_url= Column(String(255), nullable=True)
+    emergency_contact_number= Column(String(255), nullable=False)
+    aadhar_number= Column(String(255), nullable=False)
+    aadhar_url= Column(String(255), nullable=False)
+    pan_number= Column(String(255), nullable=False)
+    pan_url= Column(String(255), nullable=False)
     marksheet_10th_url= Column(String(255), nullable=True)
     marksheet_12th_url= Column(String(255), nullable=True)
     marksheet_graduation_url= Column(String(255), nullable=True)
     present_address_proof_url= Column(String(255), nullable=True)
     permanent_address_proof_url= Column(String(255), nullable=True)
-    photo_url= Column(String(255), nullable=True)
-    medical_condition= Column(String(255), nullable=True)
+    photo_url= Column(String(255), nullable=False)
+    medical_condition= Column(String(255), nullable=False)
 
     # Experience & Employment verification details
     resume_url= Column(String(255), nullable=True)
@@ -146,15 +146,15 @@ class Employee(Base):
     basic_salary = Column(Float, nullable=True)
 
     # HR Central — Onboarding Checklist & Code of Conduct (3.1.2)
-    onboarding_checklist = Column(String(2000), nullable=True)  # JSON string
-    code_of_conduct_form = Column(String(2000), nullable=True)  # JSON string
+    onboarding_checklist = Column(Text, nullable=True)  # JSON string
+    code_of_conduct_form = Column(Text, nullable=True)  # JSON string
 
     # HR Central — Exit Details & Checklists (3.1.3)
     date_of_exit = Column(Date, nullable=True)
-    reason_for_leaving = Column(String(1000), nullable=True)
+    reason_for_leaving = Column(Text, nullable=True)
     reporting_manager_at_exit = Column(String(255), nullable=True)
     eligible_for_rehire = Column(String(10), nullable=True)  # Yes | No
-    exit_interview_form = Column(String(4000), nullable=True)  # JSON string
-    hr_exit_checklist = Column(String(1000), nullable=True)  # JSON string
-    admin_exit_checklist = Column(String(1000), nullable=True)  # JSON string
-    account_exit_checklist = Column(String(1000), nullable=True)  # JSON string
+    exit_interview_form = Column(Text, nullable=True)  # JSON string
+    hr_exit_checklist = Column(Text, nullable=True)  # JSON string
+    admin_exit_checklist = Column(Text, nullable=True)  # JSON string
+    account_exit_checklist = Column(Text, nullable=True)  # JSON string

@@ -1,9 +1,10 @@
-﻿import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { UserCircle, FileText, ShieldCheck, Briefcase, Pencil } from 'lucide-react';
 import { getCurrentEmployee, getCurrentUser } from '../../api/authApi';
 import { fetchEmployeeById, uploadEmployeeFile } from '../../api/employeesApi';
 import api from '../../api/axios';
 import { getSecureMediaUrl } from '../../utils/mediaUtils';
+import { CODE_OF_CONDUCT_POLICIES } from '../../components/employees/HROnboardingChecklist';
 
 const Field = ({ label, value }) => (
   <div className="bg-gray-50 px-4 py-3 rounded-xl border border-gray-100">
@@ -25,6 +26,7 @@ const MyProfilePage = () => {
   const [details, setDetails] = useState(null);
   const [photoUrl, setPhotoUrl] = useState(null);
   const [uploadingPhoto, setUploadingPhoto] = useState(false);
+  const [submittingCoc, setSubmittingCoc] = useState(false);
   const photoInputRef = useRef(null);
 
   useEffect(() => {
@@ -196,24 +198,61 @@ const MyProfilePage = () => {
         {/* Code of Conduct */}
         <div className="mb-5">
           <h4 className="text-xs font-bold text-slate-500 uppercase tracking-wider mb-2">Code of Conduct</h4>
-          {coc ? (
-            <div className="bg-gray-50 rounded-xl border border-gray-100 p-4 text-sm text-gray-600">
-              {typeof coc === 'object' ? (
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                  {Object.entries(coc).map(([k, v]) => (
-                    <div key={k} className="flex items-center justify-between bg-white rounded-lg px-3 py-2 border border-gray-100">
-                      <span className="capitalize text-slate-600">{k.replace(/_/g, ' ')}</span>
-                      <span className="font-semibold text-slate-800">{typeof v === 'boolean' ? (v ? 'Accepted' : 'Pending') : String(v)}</span>
-                    </div>
-                  ))}
+          <div className="bg-gray-50 rounded-xl border border-gray-100 p-4 space-y-3">
+            <div className="max-h-64 overflow-y-auto space-y-2 pr-1">
+              {CODE_OF_CONDUCT_POLICIES.map((policy, idx) => (
+                <div key={policy.title} className="bg-white rounded-lg px-3 py-2.5 border border-gray-100">
+                  <p className="text-xs font-bold text-slate-800">
+                    {idx + 1}. {policy.title}
+                  </p>
+                  <p className="text-xs text-slate-600 mt-0.5 leading-relaxed">{policy.description}</p>
                 </div>
-              ) : (
-                <p>{String(coc)}</p>
+              ))}
+            </div>
+
+            <div className="pt-2 border-t border-gray-200 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+              <label className="flex items-center gap-2.5 text-sm text-slate-700 cursor-pointer">
+                <input
+                  type="checkbox"
+                  disabled={Boolean(coc?.acknowledged) || submittingCoc}
+                  checked={Boolean(coc?.acknowledged)}
+                  onChange={async (e) => {
+                    if (!e.target.checked || coc?.acknowledged) return;
+                    setSubmittingCoc(true);
+                    try {
+                      const empName = `${details?.firstName || details?.first_name || employee.first_name || ''} ${details?.lastName || details?.last_name || employee.last_name || ''}`.trim();
+                      const res = await api.post('/employees/me/code-of-conduct', {
+                        acknowledged: true,
+                        employee_signature: empName,
+                      });
+                      const updatedCoc = res.data?.data?.code_of_conduct_form || JSON.stringify({ acknowledged: true, employee_signature: empName });
+                      setDetails((prev) => ({ ...(prev || {}), codeOfConductForm: updatedCoc, code_of_conduct_form: updatedCoc }));
+                      alert('Code of Conduct acknowledged and HR has been notified.');
+                    } catch (err) {
+                      console.error('Failed to submit Code of Conduct:', err);
+                      alert('Failed to submit Code of Conduct. Please try again.');
+                    } finally {
+                      setSubmittingCoc(false);
+                    }
+                  }}
+                  className="rounded border-gray-300 text-blue-600"
+                />
+                <span>
+                  {coc?.acknowledged
+                    ? `Acknowledged${coc.signed_date ? ` on ${coc.signed_date}` : ''}`
+                    : submittingCoc
+                      ? 'Submitting...'
+                      : 'I have read and acknowledge the Company Code of Conduct'}
+                </span>
+              </label>
+
+              {coc?.acknowledged && (
+                <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-700">
+                  Accepted
+                </span>
               )}
             </div>
-          ) : (
-            <p className="text-sm text-gray-500 italic">Code of Conduct declaration not available.</p>
-          )}
+          </div>
         </div>
 
         {/* My Declaration (onboarding checklist) */}

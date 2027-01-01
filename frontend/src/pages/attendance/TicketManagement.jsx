@@ -20,7 +20,7 @@ const TicketManagement = () => {
     assigned_to: ''
   });
 
-  const canRaiseTicket = ['user', 'leader', 'admin_admin', 'super_admin'].includes(role);
+  const canRaiseTicket = true;
   const canResolveTicket = ['leader', 'admin_user', 'admin_admin', 'super_admin', 'hr', 'account_user'].includes(role);
 
   useEffect(() => {
@@ -34,7 +34,7 @@ const TicketManagement = () => {
         fetchTickets(role, employee.employee_id),
         canRaiseTicket ? fetchTicketAssignees(employee.employee_id) : Promise.resolve([])
       ]);
-      setTickets(ticketsData);
+      setTickets((ticketsData || []).filter((t) => t.raised_by === employee.employee_id));
       setAssignees(assigneesData);
     } catch (error) {
       toast.error('Failed to load tickets');
@@ -87,27 +87,8 @@ const TicketManagement = () => {
     { key: 'assigned_to', header: 'Assigned To' },
     { key: 'raised_on', header: 'Raised On', render: (val) => formatDate(val) },
     { key: 'resolved_on', header: 'Resolved On', render: (val) => val ? formatDate(val) : '-' },
+    { key: 'comments', header: 'Comments', render: (val) => <span className="text-slate-600 whitespace-pre-line">{val || '—'}</span> },
   ];
-
-  if (canResolveTicket) {
-    columns.push({
-      key: 'actions',
-      header: 'Actions',
-      render: (_, row) => (
-        row.status === 'OPEN' ? (
-          <button
-            onClick={() => handleResolve(row.id)}
-            className="flex items-center gap-1.5 px-3 py-1.5 bg-emerald-50 text-emerald-700 hover:bg-emerald-100 rounded-lg text-xs font-medium transition-colors"
-          >
-            <CheckCircle2 size={14} />
-            Resolve
-          </button>
-        ) : (
-          <span className="text-gray-400 text-xs font-medium">Resolved</span>
-        )
-      )
-    });
-  }
 
   return (
     <div className="bg-white rounded-lg shadow-sm border border-gray-200">

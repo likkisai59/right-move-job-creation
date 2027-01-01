@@ -1,7 +1,9 @@
 import React, { useState, useEffect } from 'react';
 import { X, UserX, ClipboardCheck, FileText } from 'lucide-react';
 import Button from '../common/Button';
-import { inactivateEmployee } from '../../api/employeesApi';
+import { inactivateEmployee, updateEmployee } from '../../api/employeesApi';
+import { getSystemRole } from '../../api/authApi';
+import ExitInterviewForm from './ExitInterviewForm';
 
 const EXIT_TYPES = [
   'One Day',
@@ -11,11 +13,16 @@ const EXIT_TYPES = [
   'Buyout',
 ];
 
-const ExitEmployeeModal = ({ isOpen, onClose, employees = [], onSuccess }) => {
+const ExitEmployeeModal = ({ isOpen, onClose, employees = [], onSuccess, initialEmployeeId = '', initialTab = 'details' }) => {
+  const role = (getSystemRole() || '').toLowerCase();
+  const canEditHr = ['hr', 'super_admin'].includes(role);
+  const canEditAdmin = ['admin_admin', 'super_admin'].includes(role);
+  const canEditAccounts = ['account_user', 'super_admin'].includes(role);
+
   const activeEmployees = employees.filter((e) => e.status === 'Active');
 
-  const [selectedEmpId, setSelectedEmpId] = useState('');
-  const [activeTab, setActiveTab] = useState('details'); // details | interview | checklists
+  const [selectedEmpId, setSelectedEmpId] = useState(initialEmployeeId ? String(initialEmployeeId) : '');
+  const [activeTab, setActiveTab] = useState(initialTab); // details | interview | checklists
   const [saving, setSaving] = useState(false);
 
   const [exitDetails, setExitDetails] = useState({
@@ -43,14 +50,31 @@ const ExitEmployeeModal = ({ isOpen, onClose, employees = [], onSuccess }) => {
   const [accountChecklist, setAccountChecklist] = useState({ notes: '' });
 
   useEffect(() => {
+    if (isOpen) {
+      setSelectedEmpId(initialEmployeeId ? String(initialEmployeeId) : '');
+      setActiveTab(initialTab || 'details');
+    }
+  }, [isOpen, initialEmployeeId, initialTab]);
+
+  useEffect(() => {
     if (selectedEmpId) {
-      const emp = activeEmployees.find((e) => String(e.id) === String(selectedEmpId));
+      const emp = employees.find((e) => String(e.id) === String(selectedEmpId));
       if (emp) {
+        const rawManager = emp.reportingTo || emp.reporting_to || '';
+        const mgr = employees.find(
+          (m) => String(m.id) === String(rawManager) || String(m.employeeId) === String(rawManager)
+        );
+        const managerName = mgr ? `${mgr.firstName || ''} ${mgr.lastName || ''}`.trim() : (rawManager || 'Not Assigned');
         setExitDetails((prev) => ({
           ...prev,
-          reporting_manager_at_exit: emp.reportingTo || emp.reporting_to || '',
+          reporting_manager_at_exit: managerName,
         }));
       }
+    } else {
+      setExitDetails((prev) => ({
+        ...prev,
+        reporting_manager_at_exit: '',
+      }));
     }
   }, [selectedEmpId]);
 
@@ -67,19 +91,30 @@ const ExitEmployeeModal = ({ isOpen, onClose, employees = [], onSuccess }) => {
       return;
     }
 
+    const selectedEmp = employees.find((emp) => String(emp.id) === String(selectedEmpId));
+    const isAlreadyInactive = selectedEmp?.status === 'Inactive';
+
     setSaving(true);
     try {
-      await inactivateEmployee(selectedEmpId, {
-        date_of_exit: exitDetails.date_of_exit,
-        reason_for_leaving: exitDetails.reason_for_leaving,
-        exit_type: exitDetails.exit_type,
-        reporting_manager_at_exit: exitDetails.reporting_manager_at_exit,
-        eligible_for_rehire: exitDetails.eligible_for_rehire,
-        exit_interview_form: JSON.stringify(exitInterview),
-        hr_exit_checklist: JSON.stringify(hrChecklist),
-        admin_exit_checklist: JSON.stringify(adminChecklist),
-        account_exit_checklist: JSON.stringify(accountChecklist),
-      });
+      if (isAlreadyInactive) {
+        await updateEmployee(selectedEmpId, {
+          hr_exit_checklist: JSON.stringify(hrChecklist),
+          admin_exit_checklist: JSON.stringify(adminChecklist),
+          account_exit_checklist: JSON.stringify(accountChecklist),
+        });
+      } else {
+        await inactivateEmployee(selectedEmpId, {
+          date_of_exit: exitDetails.date_of_exit,
+          reason_for_leaving: exitDetails.reason_for_leaving,
+          exit_type: exitDetails.exit_type,
+          reporting_manager_at_exit: exitDetails.reporting_manager_at_exit,
+          eligible_for_rehire: exitDetails.eligible_for_rehire,
+          exit_interview_form: JSON.stringify(exitInterview),
+          hr_exit_checklist: JSON.stringify(hrChecklist),
+          admin_exit_checklist: JSON.stringify(adminChecklist),
+          account_exit_checklist: JSON.stringify(accountChecklist),
+        });
+      }
       if (onSuccess) onSuccess();
       onClose();
     } catch (err) {
@@ -242,44 +277,12 @@ const ExitEmployeeModal = ({ isOpen, onClose, employees = [], onSuccess }) => {
           )}
 
           {activeTab === 'interview' && (
-            <div className="space-y-4">
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Overall Experience</label>
-                <textarea
-                  rows={2}
-                  value={exitInterview.overall_experience}
-                  onChange={(e) => setExitInterview({ ...exitInterview, overall_experience: e.target.value })}
-                  className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm"
-                />
-              </div>
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Feedback on Management</label>
-                <textarea
-                  rows={2}
-                  value={exitInterview.management_feedback}
-                  onChange={(e) => setExitInterview({ ...exitInterview, management_feedback: e.target.value })}
-                  className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm"
-                />
-              </div>
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Work Environment Feedback</label>
-                <textarea
-                  rows={2}
-                  value={exitInterview.work_environment_feedback}
-                  onChange={(e) => setExitInterview({ ...exitInterview, work_environment_feedback: e.target.value })}
-                  className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm"
-                />
-              </div>
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Suggestions for Improvement</label>
-                <textarea
-                  rows={2}
-                  value={exitInterview.suggestions}
-                  onChange={(e) => setExitInterview({ ...exitInterview, suggestions: e.target.value })}
-                  className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm"
-                />
-              </div>
-            </div>
+            <ExitInterviewForm
+              employee={activeEmployees.find((e) => String(e.id) === String(selectedEmpId))}
+              exitDetails={exitDetails}
+              value={exitInterview}
+              onChange={setExitInterview}
+            />
           )}
 
           {activeTab === 'checklists' && (
@@ -296,6 +299,7 @@ const ExitEmployeeModal = ({ isOpen, onClose, employees = [], onSuccess }) => {
                     <span className="text-gray-700">{item.label}</span>
                     <select
                       value={hrChecklist[item.key]}
+                      disabled={!canEditHr}
                       onChange={(e) => setHrChecklist({ ...hrChecklist, [item.key]: e.target.value })}
                       className="rounded-md border border-gray-300 px-2.5 py-1 text-sm"
                     >
@@ -307,16 +311,37 @@ const ExitEmployeeModal = ({ isOpen, onClose, employees = [], onSuccess }) => {
               </div>
 
               {/* Admin Exit Checklist */}
-              <div className="border border-gray-200 rounded-lg p-4 space-y-2">
+              <div className="border border-gray-200 rounded-lg p-4 space-y-2.5">
                 <h3 className="text-sm font-bold text-slate-900">Admin Employee Exit Checklist</h3>
-                <p className="text-xs text-gray-500">Asset handover / ID card / System access notes</p>
-                <textarea
-                  rows={2}
-                  value={adminChecklist.notes}
-                  onChange={(e) => setAdminChecklist({ notes: e.target.value })}
-                  placeholder="Optional admin checklist notes..."
-                  className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm"
-                />
+                {[
+                  { key: 'sim_card_collected', label: 'SIM card collected' },
+                  { key: 'whatsapp_backup_taken', label: 'WhatsApp backup taken' },
+                  { key: 'gmail_removed_from_phone', label: 'Gmail ID removed from phone' },
+                  { key: 'pc_laptop_collected', label: 'PC / Laptop collected' },
+                  { key: 'gmail_password_changed', label: 'Gmail ID password changed' },
+                  { key: 'linkedin_password_changed', label: 'LinkedIn account password changed' },
+                  { key: 'removed_from_whatsapp_groups', label: 'Removed from WhatsApp groups' },
+                  { key: 'id_card_collected', label: 'ID card collected' },
+                  { key: 'outlook_backup_taken', label: 'Outlook backup taken' },
+                  { key: 'outlook_mail_deleted', label: 'Outlook mail ID deleted' },
+                  { key: 'removed_from_insurance', label: 'Removed from insurance policy' },
+                  { key: 'removed_from_biometric', label: 'Removed from biometric system' },
+                ].map((item) => (
+                  <div key={item.key} className="flex items-center justify-between text-sm">
+                    <span className="text-gray-700">{item.label}</span>
+                    <select
+                      value={adminChecklist[item.key] || ''}
+                      disabled={!canEditAdmin}
+                      onChange={(e) => setAdminChecklist({ ...adminChecklist, [item.key]: e.target.value })}
+                      className="rounded-md border border-gray-300 px-2.5 py-1 text-sm disabled:opacity-70"
+                    >
+                      <option value="">Select</option>
+                      <option value="Yes">Yes</option>
+                      <option value="No">No</option>
+                      <option value="NA">NA</option>
+                    </select>
+                  </div>
+                ))}
               </div>
 
               {/* Account Exit Checklist */}
@@ -326,6 +351,7 @@ const ExitEmployeeModal = ({ isOpen, onClose, employees = [], onSuccess }) => {
                 <textarea
                   rows={2}
                   value={accountChecklist.notes}
+                  disabled={!canEditAccounts}
                   onChange={(e) => setAccountChecklist({ notes: e.target.value })}
                   placeholder="Optional accounts checklist notes..."
                   className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm"
@@ -341,7 +367,7 @@ const ExitEmployeeModal = ({ isOpen, onClose, employees = [], onSuccess }) => {
             Cancel
           </Button>
           <Button type="button" variant="danger" onClick={handleSubmit} disabled={saving}>
-            {saving ? 'Inactivating...' : 'Inactivate Employee'}
+            {saving ? 'Exiting...' : 'Exit Employee'}
           </Button>
         </div>
       </div>
