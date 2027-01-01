@@ -2,8 +2,12 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   Users,
+  UserCheck,
+  UserX,
   ArrowLeft,
   RefreshCw,
+  Download,
+  Search,
   X,
   ShieldCheck,
   ClipboardCheck,
@@ -13,8 +17,17 @@ import PageContainer from '../../components/layout/PageContainer';
 import Button from '../../components/common/Button';
 import Input from '../../components/common/Input';
 import Select from '../../components/common/Select';
-import { fetchEmployees, getAdminDetails, updateAdminDetails, updateAdminExitChecklist } from '../../api/employeesApi';
+import EmployeeTable from '../../components/employees/EmployeeTable';
+import {
+  fetchEmployees,
+  exportEmployees,
+  getAdminDetails,
+  updateAdminDetails,
+  updateAdminExitChecklist,
+} from '../../api/employeesApi';
+import { fetchDesignations } from '../../api/designationsApi';
 import { fetchSIMCards, fetchSystems, fetchKeyboards, fetchMice } from '../../api/inventoryApi';
+import { EMPLOYEE_BLOOD_GROUP_OPTIONS } from '../../utils/constants';
 import { getSystemRole } from '../../api/authApi';
 
 const YES_NO_NA = [
@@ -54,20 +67,31 @@ const EMPTY_ADMIN_DETAILS = {
   insurance_policy_admitted: '', id_card_admitted: '',
 };
 
-const ProfileBadge = ({ status }) => {
-  const meta = {
-    Completed: 'bg-emerald-50 text-emerald-700 border-emerald-200',
-    'In Progress': 'bg-amber-50 text-amber-700 border-amber-200',
-    Draft: 'bg-slate-100 text-slate-600 border-slate-200',
-  }[status] || 'bg-slate-100 text-slate-600 border-slate-200';
-  return <span className={`inline-flex px-2.5 py-1 rounded-full text-xs font-semibold border ${meta}`}>{status || 'Draft'}</span>;
+const INITIAL_FILTERS = {
+  search: '',
+  status: 'ALL',
+  workLocation: 'ALL',
+  reportingManager: 'ALL',
+  designation: 'ALL',
+  bloodGroup: 'ALL',
+  minPackage: '',
+  maxPackage: '',
+  sortField: '',
+  sortOrder: 'desc',
 };
+
+const isUsableInStore = (item) =>
+  item.status !== 'Under Repair' && item.status !== 'Discarded' && !item.current_user_id;
 
 const AdminEmployeeDataPage = () => {
   const navigate = useNavigate();
   const [employees, setEmployees] = useState([]);
+  const [designations, setDesignations] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [search, setSearch] = useState('');
+  const [exporting, setExporting] = useState(false);
+
+  const [filters, setFilters] = useState(INITIAL_FILTERS);
+  const [debouncedSearch, setDebouncedSearch] = useState('');
 
   const [inventory, setInventory] = useState({ sims: [], systems: [], keyboards: [], mice: [] });
 
@@ -86,34 +110,111 @@ const AdminEmployeeDataPage = () => {
   const systemRole = getSystemRole();
   const isAdmin = ['super_admin', 'admin_admin', 'admin_user'].includes(systemRole);
 
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setDebouncedSearch(filters.search);
+    }, 400);
+    return () => clearTimeout(timer);
+  }, [filters.search]);
+
+  useEffect(() => {
+    fetchDesignations()
+      .then((res) => {
+        if (res?.success) setDesignations(res.data || []);
+      })
+      .catch((err) => console.error('Failed to load designations:', err));
+  }, []);
+
+  const loadInventory = useCallback(async () => {
+    try {
+      const [s, sy, k, m] = await Promise.all([
+        fetchSIMCards(),
+        fetchSystems(),
+        fetchKeyboards(),
+        fetchMice(),
+      ]);
+      setInventory({
+        sims: s.data || [],
+        systems: sy.data || [],
+        keyboards: k.data || [],
+        mice: m.data || [],
+      });
+    } catch (err) {
+      console.error('Failed to load inventory options:', err);
+    }
+  }, []);
+
+  const buildQueryParams = useCallback(() => {
+    const params = {};
+    if (debouncedSearch) params.search = debouncedSearch;
+    if (filters.status !== 'ALL') params.status = filters.status;
+    if (filters.designation !== 'ALL') params.designation = filters.designation;
+    if (filters.bloodGroup !== 'ALL') params.blood_group = filters.bloodGroup;
+    if (filters.minPackage) params.min_package = filters.minPackage;
+    if (filters.maxPackage) params.max_package = filters.maxPackage;
+    if (filters.sortField) params.sortField = filters.sortField;
+    if (filters.sortOrder) params.sortOrder = filters.sortOrder;
+    return params;
+  }, [debouncedSearch, filters.status, filters.designation, filters.bloodGroup, filters.minPackage, filters.maxPackage, filters.sortField, filters.sortOrder]);
+
   const loadEmployees = useCallback(async () => {
     setLoading(true);
     try {
-      const res = await fetchEmployees({});
+      const res = await fetchEmployees(buildQueryParams());
       setEmployees(res.data || []);
     } catch (err) {
       console.error('Failed to load employees:', err);
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [buildQueryParams]);
 
   useEffect(() => {
     loadEmployees();
-    Promise.all([fetchSIMCards(), fetchSystems(), fetchKeyboards(), fetchMice()])
-      .then(([s, sy, k, m]) => setInventory({ sims: s.data || [], systems: sy.data || [], keyboards: k.data || [], mice: m.data || [] }))
-      .catch(() => {});
   }, [loadEmployees]);
 
-  const filtered = employees.filter((e) => {
-    if (!search.trim()) return true;
-    const q = search.toLowerCase();
-    return (
-      (e.firstName || '').toLowerCase().includes(q) ||
-      (e.lastName || '').toLowerCase().includes(q) ||
-      (e.employeeId || '').toLowerCase().includes(q) ||
-      (e.designation || '').toLowerCase().includes(q)
-    );
+  useEffect(() => {
+    loadInventory();
+  }, [loadInventory]);
+
+  const handleRefresh = async () => {
+    await Promise.all([loadEmployees(), loadInventory()]);
+  };
+
+  const handleExport = async () => {
+    setExporting(true);
+    try {
+      await exportEmployees(buildQueryParams());
+    } catch (err) {
+      console.error('Export failed:', err);
+      alert('Failed to export employees.');
+    } finally {
+      setExporting(false);
+    }
+  };
+
+  const handleFilterChange = (keyOrObj, value) => {
+    if (keyOrObj && typeof keyOrObj === 'object') {
+      setFilters(keyOrObj);
+    } else {
+      setFilters((prev) => ({ ...prev, [keyOrObj]: value }));
+    }
+  };
+
+  const resetFilters = () => setFilters(INITIAL_FILTERS);
+
+  // ── Derived stats & HR-equivalent filter options ────────────
+  const totalCount = employees.length;
+  const activeCount = employees.filter((e) => e.status === 'Active').length;
+  const inactiveCount = employees.filter((e) => e.status === 'Inactive').length;
+
+  const uniqueLocations = Array.from(new Set(employees.map((e) => e.work_location).filter(Boolean)));
+  const uniqueManagers = Array.from(new Set(employees.map((e) => e.reportingTo || e.reporting_to).filter(Boolean)));
+
+  const filteredEmployees = employees.filter((emp) => {
+    if (filters.workLocation !== 'ALL' && (emp.work_location || '') !== filters.workLocation) return false;
+    if (filters.reportingManager !== 'ALL' && (emp.reportingTo || emp.reporting_to || '') !== filters.reportingManager) return false;
+    return true;
   });
 
   // ── Admin Details ───────────────────────────────────────────
@@ -121,10 +222,16 @@ const AdminEmployeeDataPage = () => {
     setActiveEmployee(emp);
     setDetailsForm({ ...EMPTY_ADMIN_DETAILS });
     setDetailsOpen(true);
+    loadInventory();
     try {
       const res = await getAdminDetails(emp.id);
       if (res?.data) {
-        setDetailsForm({ ...EMPTY_ADMIN_DETAILS, ...res.data, profile_status_admin: undefined, completion_percentage_admin: undefined });
+        setDetailsForm({
+          ...EMPTY_ADMIN_DETAILS,
+          ...res.data,
+          profile_status_admin: undefined,
+          completion_percentage_admin: undefined,
+        });
       }
     } catch (err) {
       console.error('Failed to load admin details:', err);
@@ -139,7 +246,7 @@ const AdminEmployeeDataPage = () => {
       const res = await updateAdminDetails(activeEmployee.id, detailsForm);
       setDetailsOpen(false);
       alert(res.message || 'Admin details saved');
-      await loadEmployees();
+      await Promise.all([loadEmployees(), loadInventory()]);
     } catch (err) {
       alert(err?.response?.data?.message || 'Failed to save admin details.');
     } finally {
@@ -167,7 +274,7 @@ const AdminEmployeeDataPage = () => {
       const res = await updateAdminExitChecklist(exitEmployee.id, exitChecklist, true);
       setExitOpen(false);
       alert(res.message || 'Admin exit checklist saved');
-      await loadEmployees();
+      await Promise.all([loadEmployees(), loadInventory()]);
     } catch (err) {
       alert(err?.response?.data?.message || 'Failed to save exit checklist.');
     } finally {
@@ -183,127 +290,209 @@ const AdminEmployeeDataPage = () => {
     }
   };
 
-  // In-store options (plus the value already selected for this employee)
-  // Number fields allow an entry from in-store inventory or NA (doc 4.1)
+  // Assignable options: In Store & usable, plus the item already assigned to this employee
   const withNA = (opts) => [{ value: 'NA', label: 'NA' }, ...opts];
-  const simOptions = withNA(inventory.sims
-    .filter((s) => !s.current_user_id || s.sim_number === detailsForm.sim_card_number)
-    .map((s) => ({ value: s.sim_number, label: `${s.sim_number} (${s.operator})` })));
-  const systemOptions = withNA(inventory.systems
-    .filter((s) => !s.current_user_id || s.rm_code === detailsForm.laptop_number)
-    .map((s) => ({ value: s.rm_code, label: `${s.rm_code} (${s.system_type}${s.brand ? ` - ${s.brand}` : ''})` })));
-  const keyboardOptions = withNA(inventory.keyboards
-    .filter((k) => !k.current_user_id || k.rm_code === detailsForm.keyboard_number)
-    .map((k) => ({ value: k.rm_code, label: k.rm_code })));
-  const mouseOptions = withNA(inventory.mice
-    .filter((m) => !m.current_user_id || m.rm_code === detailsForm.mouse_number)
-    .map((m) => ({ value: m.rm_code, label: m.rm_code })));
+  const simOptions = withNA(
+    inventory.sims
+      .filter((s) => isUsableInStore(s) || s.sim_number === detailsForm.sim_card_number)
+      .map((s) => ({ value: s.sim_number, label: `${s.sim_number} (${s.operator})` }))
+  );
+  const systemOptions = withNA(
+    inventory.systems
+      .filter((s) => isUsableInStore(s) || s.rm_code === detailsForm.laptop_number)
+      .map((s) => ({ value: s.rm_code, label: `${s.rm_code} (${s.system_type}${s.brand ? ` - ${s.brand}` : ''})` }))
+  );
+  const keyboardOptions = withNA(
+    inventory.keyboards
+      .filter((k) => isUsableInStore(k) || k.rm_code === detailsForm.keyboard_number)
+      .map((k) => ({ value: k.rm_code, label: k.rm_code }))
+  );
+  const mouseOptions = withNA(
+    inventory.mice
+      .filter((m) => isUsableInStore(m) || m.rm_code === detailsForm.mouse_number)
+      .map((m) => ({ value: m.rm_code, label: m.rm_code }))
+  );
 
   const setField = (field, value) => setDetailsForm((prev) => ({ ...prev, [field]: value }));
 
+  const extraColumns = [
+    {
+      key: 'assignedAssets',
+      header: 'Assigned Assets',
+      render: (_, row) => {
+        const items = [
+          row.simCardNumber && row.simCardNumber !== 'NA' ? `SIM: ${row.simCardNumber}` : null,
+          row.laptopNumber && row.laptopNumber !== 'NA' ? `Sys: ${row.laptopNumber}` : null,
+          row.keyboardNumber && row.keyboardNumber !== 'NA' ? `KB: ${row.keyboardNumber}` : null,
+          row.mouseNumber && row.mouseNumber !== 'NA' ? `Mouse: ${row.mouseNumber}` : null,
+        ].filter(Boolean);
+        if (items.length === 0) return <span className="text-gray-400 text-xs">—</span>;
+        return (
+          <div className="flex flex-wrap gap-1 max-w-[220px] whitespace-normal">
+            {items.map((label) => (
+              <span
+                key={label}
+                className="inline-flex px-2 py-0.5 rounded bg-blue-50 text-blue-700 border border-blue-100 text-[11px] font-medium"
+              >
+                {label}
+              </span>
+            ))}
+          </div>
+        );
+      },
+    },
+  ];
+
+  const renderAdminActions = (emp) => (
+    <div className="inline-flex items-center gap-1.5">
+      <button
+        type="button"
+        title="View Master Data"
+        onClick={(e) => { e.stopPropagation(); navigate(`/employees/edit/${emp.id}`); }}
+        className="p-1.5 rounded-lg text-slate-500 hover:text-blue-600 hover:bg-blue-50 transition-colors"
+      >
+        <Eye size={16} />
+      </button>
+      <button
+        type="button"
+        title={isAdmin ? 'Add / Edit Admin Details' : 'View Admin Details (read-only)'}
+        onClick={(e) => { e.stopPropagation(); openAdminDetails(emp); }}
+        className="p-1.5 rounded-lg text-slate-500 hover:text-blue-600 hover:bg-blue-50 transition-colors"
+      >
+        <ShieldCheck size={16} />
+      </button>
+      <button
+        type="button"
+        title="Admin Exit Checklist"
+        onClick={(e) => { e.stopPropagation(); openExitChecklist(emp); }}
+        className="p-1.5 rounded-lg text-slate-500 hover:text-amber-600 hover:bg-amber-50 transition-colors"
+      >
+        <ClipboardCheck size={16} />
+      </button>
+    </div>
+  );
+
   return (
-    <PageContainer>
-      <div className="space-y-5">
-        {/* Header Banner */}
-        <div className="rounded-2xl bg-gradient-to-r from-blue-50 via-indigo-50 to-blue-100 border border-blue-100 p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div className="flex items-center gap-4">
-            <div className="w-14 h-14 rounded-2xl bg-white/80 shadow-sm flex items-center justify-center text-blue-600 shrink-0">
-              <Users size={28} />
+    <PageContainer
+      title="Employee Data"
+      subtitle={`${filteredEmployees.length} employee${filteredEmployees.length !== 1 ? 's' : ''} — Master Data & Admin Details${!isAdmin ? ' (Admin details read-only for HR)' : ''}`}
+      actions={
+        <div className="flex items-center gap-3">
+          <Button variant="secondary" icon={ArrowLeft} onClick={() => navigate('/admin-central')}>Back</Button>
+          <Button variant="secondary" icon={Download} onClick={handleExport} disabled={exporting}>
+            {exporting ? 'Exporting...' : 'Export Excel'}
+          </Button>
+          <Button variant="secondary" icon={RefreshCw} onClick={handleRefresh}>Refresh</Button>
+        </div>
+      }
+    >
+      <div className="flex flex-col gap-5">
+        {/* Quick Stats (same as HR EmployeeListPage) */}
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div className="bg-white rounded-xl border border-gray-200 p-4 flex items-center gap-4">
+            <div className="w-11 h-11 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center shrink-0">
+              <Users size={22} />
             </div>
             <div>
-              <h1 className="text-2xl font-bold text-slate-900">Employee Data</h1>
-              <p className="text-sm text-slate-600 mt-0.5">
-                Master Data and Add Admin Details for every employee
-                {!isAdmin && ' (Admin details are read-only for HR)'}
-              </p>
+              <p className="text-xs font-medium text-slate-500">Total Employees</p>
+              <p className="text-2xl font-bold text-slate-900">{totalCount}</p>
             </div>
           </div>
-          <div className="flex items-center gap-3">
-            <Button variant="secondary" icon={ArrowLeft} onClick={() => navigate('/admin-central')}>Back</Button>
-            <Button variant="secondary" icon={RefreshCw} onClick={loadEmployees}>Refresh</Button>
+          <div className="bg-white rounded-xl border border-gray-200 p-4 flex items-center gap-4">
+            <div className="w-11 h-11 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
+              <UserCheck size={22} />
+            </div>
+            <div>
+              <p className="text-xs font-medium text-slate-500">Active</p>
+              <p className="text-2xl font-bold text-emerald-700">{activeCount}</p>
+            </div>
+          </div>
+          <div className="bg-white rounded-xl border border-gray-200 p-4 flex items-center gap-4">
+            <div className="w-11 h-11 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center shrink-0">
+              <UserX size={22} />
+            </div>
+            <div>
+              <p className="text-xs font-medium text-slate-500">Inactive</p>
+              <p className="text-2xl font-bold text-rose-700">{inactiveCount}</p>
+            </div>
           </div>
         </div>
 
-        {/* Search */}
-        <div className="flex items-center justify-between gap-3 bg-white rounded-xl border border-gray-200 px-4 py-3">
-          <input
-            type="text"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search by name, employee ID or designation..."
-            className="w-full max-w-sm rounded-lg border border-gray-300 px-3 py-1.5 text-sm text-slate-700"
-          />
-          <span className="text-xs text-slate-500 font-medium">{filtered.length} employee{filtered.length !== 1 ? 's' : ''}</span>
+        {/* Search & Filters Bar (mirrors HR filters) */}
+        <div className="bg-white rounded-xl border border-gray-200 p-4 flex flex-wrap items-center gap-3">
+          <div className="relative flex-1 min-w-[220px] max-w-sm">
+            <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+            <input
+              type="text"
+              value={filters.search}
+              onChange={(e) => handleFilterChange('search', e.target.value)}
+              placeholder="Search by name, employee ID or designation..."
+              className="w-full rounded-lg border border-gray-300 pl-9 pr-3 py-1.5 text-sm text-slate-700"
+            />
+          </div>
+
+          <select
+            value={filters.designation}
+            onChange={(e) => handleFilterChange('designation', e.target.value)}
+            className="rounded-lg border border-gray-300 px-3 py-1.5 text-sm text-slate-700"
+            title="Filter by Designation"
+          >
+            <option value="ALL">All Designations</option>
+            {designations.map((d) => (
+              <option key={d.id || d.name} value={d.name}>{d.name}</option>
+            ))}
+          </select>
+
+          <select
+            value={filters.bloodGroup}
+            onChange={(e) => handleFilterChange('bloodGroup', e.target.value)}
+            className="rounded-lg border border-gray-300 px-3 py-1.5 text-sm text-slate-700"
+            title="Filter by Blood Group"
+          >
+            <option value="ALL">All Blood Groups</option>
+            {(EMPLOYEE_BLOOD_GROUP_OPTIONS || []).map((bg) => (
+              <option key={bg.value || bg} value={bg.value || bg}>{bg.label || bg}</option>
+            ))}
+          </select>
+
+          <select
+            value={filters.status}
+            onChange={(e) => handleFilterChange('status', e.target.value)}
+            className="rounded-lg border border-gray-300 px-3 py-1.5 text-sm text-slate-700"
+            title="Filter by Status"
+          >
+            <option value="ALL">All Statuses</option>
+            <option value="Active">Active</option>
+            <option value="Inactive">Inactive</option>
+          </select>
+
+          <button
+            type="button"
+            onClick={resetFilters}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold border border-gray-300 text-slate-600 hover:bg-gray-50"
+          >
+            <RefreshCw size={13} /> Reset Filters
+          </button>
+
+          <span className="text-xs text-slate-500 font-medium ml-auto">
+            {filteredEmployees.length} of {totalCount}
+          </span>
         </div>
 
-        {/* Table */}
-        <div className="bg-white rounded-xl border border-gray-200 overflow-x-auto">
-          <table className="w-full text-left border-collapse">
-            <thead>
-              <tr className="bg-slate-50 border-b border-gray-200 text-xs font-bold text-slate-600 uppercase">
-                <th className="py-3 px-4">Sr.</th>
-                <th className="py-3 px-4">Employee ID</th>
-                <th className="py-3 px-4">Name</th>
-                <th className="py-3 px-4">Designation</th>
-                <th className="py-3 px-4">BU</th>
-                <th className="py-3 px-4">Status</th>
-                <th className="py-3 px-4">Admin Profile</th>
-                <th className="py-3 px-4 text-right">Actions</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-gray-100 text-sm">
-              {loading ? (
-                <tr><td colSpan={8} className="py-8 text-center text-gray-500">Loading employees...</td></tr>
-              ) : filtered.length === 0 ? (
-                <tr><td colSpan={8} className="py-8 text-center text-gray-500">No employees found.</td></tr>
-              ) : (
-                filtered.map((emp, i) => (
-                  <tr key={emp.id} className="hover:bg-slate-50/70">
-                    <td className="py-3 px-4 text-slate-500">{i + 1}</td>
-                    <td className="py-3 px-4 font-medium text-slate-800">{emp.employeeId}</td>
-                    <td className="py-3 px-4 text-slate-800">{`${emp.firstName || ''} ${emp.lastName || ''}`.trim()}</td>
-                    <td className="py-3 px-4 text-slate-600">{emp.designation || '—'}</td>
-                    <td className="py-3 px-4 text-slate-600">{emp.assignedBusinessUnit || '—'}</td>
-                    <td className="py-3 px-4">
-                      <span className={`inline-flex px-2.5 py-1 rounded-full text-xs font-semibold border ${emp.status === 'Active' ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-rose-50 text-rose-700 border-rose-200'}`}>
-                        {emp.status || '—'}
-                      </span>
-                    </td>
-                    <td className="py-3 px-4"><ProfileBadge status={emp.profileStatusAdmin} /></td>
-                    <td className="py-3 px-4 text-right whitespace-nowrap">
-                      <div className="inline-flex items-center gap-1.5">
-                        <button
-                          type="button"
-                          title="View Master Data"
-                          onClick={() => navigate(`/employees/edit/${emp.id}`)}
-                          className="p-1.5 text-slate-500 hover:text-blue-600"
-                        >
-                          <Eye size={16} />
-                        </button>
-                        <button
-                          type="button"
-                          title={isAdmin ? 'Add / Edit Admin Details' : 'View Admin Details (read-only)'}
-                          onClick={() => openAdminDetails(emp)}
-                          className="p-1.5 text-slate-500 hover:text-blue-600"
-                        >
-                          <ShieldCheck size={16} />
-                        </button>
-                        <button
-                          type="button"
-                          title="Admin Exit Checklist"
-                          onClick={() => openExitChecklist(emp)}
-                          className="p-1.5 text-slate-500 hover:text-amber-600"
-                        >
-                          <ClipboardCheck size={16} />
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
-                ))
-              )}
-            </tbody>
-          </table>
-        </div>
+        {/* Same Table Component & Inline Column Filters as HR Tracker */}
+        <EmployeeTable
+          employees={filteredEmployees}
+          loading={loading}
+          filters={filters}
+          onFilterChange={handleFilterChange}
+          designations={designations}
+          locations={uniqueLocations}
+          managers={uniqueManagers}
+          extraColumns={extraColumns}
+          renderActions={renderAdminActions}
+          showPassword={false}
+          emptyAction={null}
+        />
       </div>
 
       {/* ── Admin Details Modal ─────────────────────────────── */}
@@ -344,7 +533,7 @@ const AdminEmployeeDataPage = () => {
                   <Select label="ID Card Assigned" required value={detailsForm.id_card_admitted || ''} onChange={(e) => setField('id_card_admitted', e.target.value)} options={YES_NO} placeholder="Select" />
                 </div>
                 <p className="text-xs text-slate-500">
-                  Note: If any setup/allocation field is marked "No", the employee's profile status stays <strong>In Process</strong>.
+                  Note: Saving asset numbers here automatically syncs the Inventory trackers. If any setup/allocation field is marked &quot;No&quot;, the employee&apos;s profile status stays <strong>In Process</strong>.
                 </p>
               </fieldset>
               <div className="flex justify-end gap-2 pt-2">

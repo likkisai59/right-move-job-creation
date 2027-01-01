@@ -74,9 +74,27 @@ const RMFamilyPage = () => {
                         `${(emp.firstName || 'R')[0]}${(emp.lastName || 'M')[0]}`.toUpperCase()
                       )}
                     </div>
-                    <div className="min-w-0">
+                    <div className="min-w-0 flex-1">
                       <p className="text-sm font-semibold text-slate-800 truncate">{`${emp.firstName || ''} ${emp.lastName || ''}`.trim()}</p>
                       <p className="text-xs text-slate-500 truncate">{emp.designation || '—'} • {emp.employeeId}</p>
+                      {(() => {
+                        const badges = [
+                          emp.simCardNumber && emp.simCardNumber !== 'NA' ? `SIM: ${emp.simCardNumber}` : null,
+                          emp.laptopNumber && emp.laptopNumber !== 'NA' ? `Sys: ${emp.laptopNumber}` : null,
+                          emp.keyboardNumber && emp.keyboardNumber !== 'NA' ? `KB: ${emp.keyboardNumber}` : null,
+                          emp.mouseNumber && emp.mouseNumber !== 'NA' ? `Mouse: ${emp.mouseNumber}` : null,
+                        ].filter(Boolean);
+                        if (badges.length === 0) return null;
+                        return (
+                          <div className="flex flex-wrap gap-1 mt-1.5">
+                            {badges.map((b) => (
+                              <span key={b} className="inline-flex items-center px-1.5 py-0.5 rounded bg-blue-50 text-blue-700 border border-blue-100 text-[10px] font-medium">
+                                {b}
+                              </span>
+                            ))}
+                          </div>
+                        );
+                      })()}
                     </div>
                   </div>
                 ))}

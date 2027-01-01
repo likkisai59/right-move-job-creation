@@ -40,6 +40,7 @@ const COUNTRY_CODES = [
 ];
 
 const OrganizationForm = ({ initialData = {}, onSubmit, loading = false }) => {
+  const isEditing = Boolean(initialData.id);
   const [warning, setWarning] = useState(false);
   const [uploadingContract, setUploadingContract] = useState(false);
 
@@ -61,6 +62,7 @@ const OrganizationForm = ({ initialData = {}, onSubmit, loading = false }) => {
       status: initialData.status || '',
       contract_signed_date: initialData.contract_signed_date || '',
       contract_end_date: initialData.contract_end_date || '',
+      lwd: initialData.lwd || '',
       contact_number: initialData.contact_number || '',
       country_code: initialData.country_code || '',
       rate_cards: [{ band: '', rate: '' }],
@@ -119,6 +121,7 @@ const OrganizationForm = ({ initialData = {}, onSubmit, loading = false }) => {
 
       reset({
         ...initialData,
+        lwd: initialData.lwd || '',
         rate_cards: rate_cards.length > 0 ? rate_cards : [{ band: '', rate: '' }],
         pocs: pocs.length > 0 ? pocs : [{ poc_name: '', poc_country_code: '', poc_contact: '', poc_email_id: '' }],
         contract_document_url: initialData.contract_document_url || '',
@@ -138,6 +141,8 @@ const OrganizationForm = ({ initialData = {}, onSubmit, loading = false }) => {
   }, [JSON.stringify(initialData), reset]);
 
   const organizationName = watch('organization_name');
+  const orgStatus = watch('status');
+  const orgLwd = watch('lwd');
   const signedDate = watch('contract_signed_date');
   const selectedCountryCode = watch('country_code') || '+91';
   const gstNumber = (watch('gst_number') || '').trim();
@@ -239,6 +244,7 @@ const OrganizationForm = ({ initialData = {}, onSubmit, loading = false }) => {
       poc_email_id: poc_emails || null,
       complete_address: data.complete_address?.trim() || null,
       sez: data.sez || null,
+      lwd: data.lwd ? data.lwd : null,
       invoice_duration: data.invoice_duration_choice === 'custom'
         ? (data.custom_invoice_duration || '').trim() || null
         : data.invoice_duration_choice || data.invoice_duration || null,
@@ -435,6 +441,16 @@ const OrganizationForm = ({ initialData = {}, onSubmit, loading = false }) => {
               error={errors.status?.message}
               {...register('status', { required: 'Status is required' })}
             />
+
+            {(orgStatus === 'inactive' || orgLwd || initialData.lwd) && (
+              <Input
+                label="Last Working Day (LWD)"
+                type="date"
+                hint="Setting LWD for an Inactive organisation notifies the Accounts team."
+                error={errors.lwd?.message}
+                {...register('lwd')}
+              />
+            )}
 
             {/* Invoice Duration (optional — doc 3.1) */}
             <div className="md:col-span-2 grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -652,11 +668,12 @@ const OrganizationForm = ({ initialData = {}, onSubmit, loading = false }) => {
                 label="Contract Signed Date"
                 type="date"
                 required
-                min={new Date().toISOString().split('T')[0]}
+                min={isEditing ? undefined : new Date().toISOString().split('T')[0]}
                 error={errors.contract_signed_date?.message}
                 {...register('contract_signed_date', {
                   required: 'Contract signed date is required',
                   validate: (value) => {
+                    if (isEditing) return true;
                     const today = new Date().toISOString().split('T')[0];
                     return value >= today || 'Signed date must be today or a future date';
                   }
@@ -666,13 +683,15 @@ const OrganizationForm = ({ initialData = {}, onSubmit, loading = false }) => {
                 label="Contract End Date"
                 type="date"
                 required
-                min={new Date(Date.now() + 86400000).toISOString().split('T')[0]}
+                min={isEditing ? undefined : new Date(Date.now() + 86400000).toISOString().split('T')[0]}
                 error={errors.contract_end_date?.message}
                 {...register('contract_end_date', {
                   required: 'Contract end date is required',
                   validate: (value) => {
-                    const tomorrow = new Date(Date.now() + 86400000).toISOString().split('T')[0];
-                    if (value < tomorrow) return 'End date must be tomorrow or a future date';
+                    if (!isEditing) {
+                      const tomorrow = new Date(Date.now() + 86400000).toISOString().split('T')[0];
+                      if (value < tomorrow) return 'End date must be tomorrow or a future date';
+                    }
                     if (signedDate && new Date(value) <= new Date(signedDate)) return 'End date must be after signed date';
                     return true;
                   }

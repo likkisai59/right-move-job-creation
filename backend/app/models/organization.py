@@ -16,6 +16,7 @@ class Organization(Base):
 
     contract_signed_date = Column(Date, nullable=True)
     contract_end_date = Column(Date, nullable=True)
+    lwd = Column(Date, nullable=True)  # Organisation Last Working Day (separate from contract_end_date)
     contract_document_url = Column(String(500), nullable=True)
     contact_number = Column(String(20), nullable=True)
     country_code = Column(String(10), nullable=True)

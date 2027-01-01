@@ -1,4 +1,4 @@
-﻿from datetime import datetime, date
+from datetime import datetime, date
 from pydantic import BaseModel, Field, field_validator, model_validator
 from typing import Optional
 import re
@@ -9,6 +9,12 @@ GST_REGEX = r"^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][1-9A-Z]Z[0-9A-Z]$"
 
 def _strip_or_none(v):
     return v.strip() if isinstance(v, str) else v
+
+
+def _empty_to_none(v):
+    if v is None or (isinstance(v, str) and not v.strip()):
+        return None
+    return v
 
 
 def _validate_gst_format(v):
@@ -119,6 +125,7 @@ class OrganizationCreate(BaseModel):
     status: str = Field(..., min_length=1)
     contract_signed_date: date
     contract_end_date: date
+    lwd: Optional[date] = None
     contract_document_url: Optional[str] = None
     contact_number: str = Field(..., min_length=1)
     country_code: Optional[str] = Field(None)
@@ -157,6 +164,11 @@ class OrganizationCreate(BaseModel):
         if v <= date.today():
             raise ValueError("Contract end date must be tomorrow or a future date")
         return v
+
+    @field_validator("lwd", mode="before")
+    @classmethod
+    def normalize_create_lwd(cls, v):
+        return _empty_to_none(v)
 
     @field_validator("status")
     @classmethod
@@ -218,6 +230,7 @@ class OrganizationUpdate(BaseModel):
     status: Optional[str] = None
     contract_signed_date: date
     contract_end_date: date
+    lwd: Optional[date] = None
     contract_document_url: Optional[str] = None
     contact_number: Optional[str] = None
     country_code: Optional[str] = Field(None)
@@ -239,16 +252,19 @@ class OrganizationUpdate(BaseModel):
     @field_validator("contract_signed_date")
     @classmethod
     def validate_signed_date(cls, v: date) -> date:
-        if v < date.today():
-            raise ValueError("Contract signed date must be today or a future date")
+        # Allow existing historical signed dates when editing an organisation.
         return v
 
     @field_validator("contract_end_date")
     @classmethod
     def validate_end_date(cls, v: date) -> date:
-        if v <= date.today():
-            raise ValueError("Contract end date must be tomorrow or a future date")
+        # Allow existing historical end dates when editing; end > signed is enforced in validate_dates.
         return v
+
+    @field_validator("lwd", mode="before")
+    @classmethod
+    def normalize_update_lwd(cls, v):
+        return _empty_to_none(v)
 
     @field_validator("status")
     @classmethod
@@ -320,6 +336,7 @@ class OrganizationResponse(BaseModel):
     status: Optional[str] = None
     contract_signed_date: Optional[date] = None
     contract_end_date: Optional[date] = None
+    lwd: Optional[date] = None
     contract_document_url: Optional[str] = None
     contact_number: Optional[str] = None
     country_code: Optional[str] = None

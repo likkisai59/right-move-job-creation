@@ -19,6 +19,7 @@ NEW_COLUMNS: dict = {
         "complete_address": "VARCHAR(500) NULL",
         "sez": "VARCHAR(10) NULL",
         "invoice_duration": "VARCHAR(20) NULL",
+        "lwd": "DATE NULL",
     },
     "tickets": {
         "comments": "TEXT NULL",
@@ -46,6 +47,26 @@ NEW_COLUMNS: dict = {
         "requirements_assigned": "VARCHAR(1000) NULL",
         "created_by": "VARCHAR(255) NULL",
         "updated_at": "DATETIME NULL",
+    },
+    "inventory_sim_cards": {
+        "status": "VARCHAR(30) NOT NULL DEFAULT 'In Store'",
+        "status_remarks": "VARCHAR(255) NULL",
+    },
+    "inventory_systems": {
+        "status": "VARCHAR(30) NOT NULL DEFAULT 'In Store'",
+        "status_remarks": "VARCHAR(255) NULL",
+    },
+    "inventory_keyboards": {
+        "status": "VARCHAR(30) NOT NULL DEFAULT 'In Store'",
+        "status_remarks": "VARCHAR(255) NULL",
+    },
+    "inventory_mice": {
+        "status": "VARCHAR(30) NOT NULL DEFAULT 'In Store'",
+        "status_remarks": "VARCHAR(255) NULL",
+    },
+    "inventory_headphones": {
+        "status": "VARCHAR(30) NOT NULL DEFAULT 'In Store'",
+        "status_remarks": "VARCHAR(255) NULL",
     },
 }
 
