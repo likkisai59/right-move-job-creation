@@ -116,9 +116,6 @@ const HROnboardingChecklist = ({
     { key: 'induction', label: 'Induction' },
     { key: 'code_of_conduct', label: 'Code of Conduct' },
     { key: 'offer_letter', label: 'Offer Letter' },
-    { key: 'review_10_days', label: 'Post-Onboarding Review — 10 Days' },
-    { key: 'review_1_month', label: 'Post-Onboarding Review — 1 Month' },
-    { key: 'review_3_months', label: 'Post-Onboarding Review — 3 Months' },
   ];
 
   return (

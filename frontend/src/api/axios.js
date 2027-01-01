@@ -62,6 +62,10 @@ api.interceptors.response.use(
       localStorage.removeItem('employee_token');
       localStorage.removeItem('user');
       localStorage.removeItem('employee_data');
+      dispatchToast(HTTP_ERROR_MESSAGES[401], 'error');
+      if (window.location.pathname !== '/login') {
+        window.location.href = '/login';
+      }
     }
 
     // Handle Network Errors / Server unreachable (no response received)

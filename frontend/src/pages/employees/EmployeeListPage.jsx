@@ -9,6 +9,7 @@ import ExitEmployeeModal from '../../components/employees/ExitEmployeeModal';
 import { EMPLOYEE_STATUS_OPTIONS, EMPLOYEE_BLOOD_GROUP_OPTIONS } from '../../utils/constants';
 import { fetchEmployees, exportEmployees, updateEmployee } from '../../api/employeesApi';
 import HROnboardingChecklist from '../../components/employees/HROnboardingChecklist';
+import EmployeeReviewsModal from '../../components/employees/EmployeeReviewsModal';
 import { fetchDesignations } from '../../api/designationsApi';
 import { checkPermission } from '../../api/authApi';
 
@@ -18,6 +19,7 @@ const EmployeeListPage = () => {
   const [employees, setEmployees] = useState([]);
   const [designations, setDesignations] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [reviewsEmp, setReviewsEmp] = useState(null);
   const [checklistEmp, setChecklistEmp] = useState(null);
   const [checklistVal, setChecklistVal] = useState('');
   const [cocVal, setCocVal] = useState('');
@@ -249,6 +251,10 @@ const EmployeeListPage = () => {
               setCocVal(emp.codeOfConductForm || emp.code_of_conduct_form || '');
             }
           }}
+          onReviews={(id) => {
+            const emp = employees.find((e) => e.id === id);
+            if (emp) setReviewsEmp(emp);
+          }}
           onExitChecklist={(id) => {
             setExitModalEmpId(String(id));
             setExitModalTab('checklists');
@@ -261,6 +267,12 @@ const EmployeeListPage = () => {
           managers={uniqueManagers}
         />
       </div>
+
+      <EmployeeReviewsModal
+        employee={reviewsEmp}
+        onClose={() => setReviewsEmp(null)}
+        onSuccess={loadEmployees}
+      />
 
       <ExitEmployeeModal
         isOpen={isExitModalOpen}

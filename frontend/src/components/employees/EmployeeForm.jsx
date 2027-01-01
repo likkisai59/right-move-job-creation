@@ -585,11 +585,16 @@ const EmployeeForm = ({ initialData, onSubmit, onCancel, isSubmitting }) => {
       fieldsToValidate.push('lastWorkingDate');
     }
     const isValid = await trigger(fieldsToValidate);
-    if (isValid) {
-      const payload = getFilteredPayload();
-      payload.is_draft = false;
-      onSubmit(payload);
+    if (!isValid) {
+      setTimeout(() => {
+        const firstErr = document.querySelector('.text-red-500, .text-red-600');
+        if (firstErr) firstErr.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }, 50);
+      return;
     }
+    const payload = getFilteredPayload();
+    payload.is_draft = false;
+    onSubmit(payload);
   };
 
   const handleAdminSubmit = async () => {
@@ -1304,7 +1309,7 @@ const EmployeeForm = ({ initialData, onSubmit, onCancel, isSubmitting }) => {
                 variant="primary"
                 onClick={handleHrSubmit}
                 loading={isSubmitting}
-                disabled={isHrDisabled || !isHrSectionComplete() || isSubmitting}
+                disabled={isHrDisabled || isSubmitting}
               >
                 Submit HR Details
               </Button>

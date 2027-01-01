@@ -1,13 +1,13 @@
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Pencil, ClipboardCheck, ClipboardList, Users, Eye } from 'lucide-react';
+import { Pencil, ClipboardCheck, ClipboardList, Users, Eye, MessageSquareText } from 'lucide-react';
 import Table from '../common/Table';
 import EmptyState from '../common/EmptyState';
 import Button from '../common/Button';
 import { formatDate } from '../../utils/formatters';
 import { checkPermission } from '../../api/authApi';
 
-const EmployeeTable = ({ employees = [], loading = false, onEdit, onChecklist, onExitChecklist, filters, onFilterChange, designations = [], locations = [], managers = [] }) => {
+const EmployeeTable = ({ employees = [], loading = false, onEdit, onChecklist, onReviews, onExitChecklist, filters, onFilterChange, designations = [], locations = [], managers = [] }) => {
   const navigate = useNavigate();
 
   const userStr = localStorage.getItem('user');
@@ -179,6 +179,18 @@ const EmployeeTable = ({ employees = [], loading = false, onEdit, onChecklist, o
               >
                 <ClipboardCheck size={15} />
               </button>
+              {onReviews && (
+                <button
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onReviews(row.id);
+                  }}
+                  className="w-8 h-8 flex items-center justify-center rounded-lg text-gray-500 hover:text-indigo-600 hover:bg-indigo-50 transition-colors"
+                  title="Reviews"
+                >
+                  <MessageSquareText size={15} />
+                </button>
+              )}
               {onExitChecklist && (
                 <button
                   onClick={(e) => {
