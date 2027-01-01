@@ -178,14 +178,12 @@ const RMFamilyPage = () => {
 
   const handleToggleExpand = (node) => {
     setExpandedIds((prev) => {
-      const next = new Set(prev);
-      const ids = collectDescendantIds(node);
-      if (next.has(node.id)) {
-        ids.forEach((id) => next.delete(id));
-      } else {
-        ids.forEach((id) => next.add(id));
+      if (prev.has(node.id)) {
+        const next = new Set(prev);
+        collectDescendantIds(node).forEach((id) => next.delete(id));
+        return next;
       }
-      return next;
+      return new Set(collectDescendantIds(node));
     });
   };
 
