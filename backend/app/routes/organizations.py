@@ -4,7 +4,7 @@ from sqlalchemy.orm import Session
 from sqlalchemy.exc import IntegrityError
 from typing import Optional, List
 from pydantic import ValidationError
-from datetime import datetime
+from datetime import datetime, timezone
 
 from app.core.database import get_db
 from app.utils.s3 import upload_to_s3
@@ -23,10 +23,29 @@ from app.utils.response import success_response, error_response
 
 router = APIRouter(prefix="/api/organizations", tags=["Organizations"])
 
+
+def _notify_org_inactive_with_lwd(db: Session, org) -> None:
+    from app.services.notification_service import notify_accounts_team
+    timestamp = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
+    org_identifier = org.organization_id or str(org.id)
+    notify_accounts_team(
+        db,
+        (
+            f"Organisation '{org.organization_name}' (ID: {org_identifier}) "
+            f"has been marked Inactive. LWD: {org.lwd.isoformat()}. "
+            f"Notified at: {timestamp}. Invoice closure may be required."
+        ),
+        link="/organizations",
+    )
+
+
 @router.post("", status_code=status.HTTP_201_CREATED, dependencies=[Depends(require_roles(["admin_user", "admin_admin", "super_admin"]))])
 def add_organization(payload: OrganizationCreate, db: Session = Depends(get_db)):
     try:
         new_org = create_organization(db, payload)
+        if new_org.status == "inactive" and new_org.lwd is not None:
+            _notify_org_inactive_with_lwd(db, new_org)
+            db.commit()
         data = OrganizationResponse.model_validate(new_org).model_dump(mode="json")
         return JSONResponse(status_code=201, content=success_response("Organization created successfully", data))
     except IntegrityError:
@@ -123,22 +142,21 @@ def get_organization(org_id: int, db: Session = Depends(get_db)):
 def edit_organization(org_id: int, payload: OrganizationUpdate, db: Session = Depends(get_db)):
     try:
         previous_status = None
+        previous_lwd = None
         existing = get_organization_by_id(db, org_id)
         if existing:
             previous_status = existing.status
+            previous_lwd = existing.lwd
 
         updated_org = update_organization(db, org_id, payload)
         if not updated_org:
             return JSONResponse(status_code=404, content=error_response("Organization not found"))
 
-        # Doc 3.1: when an organisation is marked Inactive, notify the Accounts team
-        if previous_status != "inactive" and updated_org.status == "inactive":
-            from app.services.notification_service import notify_accounts_team
-            notify_accounts_team(
-                db,
-                f"Organisation '{updated_org.organization_name}' has been marked Inactive (Contract end: {updated_org.contract_end_date or 'NA'}). Invoice closure may be required.",
-                link="/organizations"
-            )
+        # Notify Accounts team only when transitioning into (status == inactive AND lwd provided)
+        was_notified_state = (previous_status == "inactive" and previous_lwd is not None)
+        is_notified_state = (updated_org.status == "inactive" and updated_org.lwd is not None)
+        if is_notified_state and not was_notified_state:
+            _notify_org_inactive_with_lwd(db, updated_org)
             db.commit()
 
         data = OrganizationResponse.model_validate(updated_org).model_dump(mode="json")

@@ -20,6 +20,8 @@ class InventorySIMCard(Base):
     previous_user_2 = Column(String(255), nullable=True)
     previous_user_3 = Column(String(255), nullable=True)
     monthly_charges = Column(Float, nullable=True)  # entered manually
+    status = Column(String(30), nullable=False, default="In Store", server_default="In Store")  # In Store | Assigned | Under Repair | Discarded
+    status_remarks = Column(String(255), nullable=True)
     created_at = Column(DateTime, server_default=func.now())
     updated_at = Column(DateTime, server_default=func.now(), onupdate=func.now())
 
@@ -38,6 +40,8 @@ class InventorySystem(Base):
     current_user_id = Column(String(50), nullable=True, index=True)
     current_user_name = Column(String(255), nullable=True)
     previous_user_name = Column(String(255), nullable=True)
+    status = Column(String(30), nullable=False, default="In Store", server_default="In Store")  # In Store | Assigned | Under Repair | Discarded
+    status_remarks = Column(String(255), nullable=True)
     created_at = Column(DateTime, server_default=func.now())
     updated_at = Column(DateTime, server_default=func.now(), onupdate=func.now())
 
@@ -54,6 +58,8 @@ class InventoryKeyboard(Base):
     current_user_id = Column(String(50), nullable=True, index=True)
     current_user_name = Column(String(255), nullable=True)
     previous_user_name = Column(String(255), nullable=True)
+    status = Column(String(30), nullable=False, default="In Store", server_default="In Store")  # In Store | Assigned | Under Repair | Discarded
+    status_remarks = Column(String(255), nullable=True)
     created_at = Column(DateTime, server_default=func.now())
     updated_at = Column(DateTime, server_default=func.now(), onupdate=func.now())
 
@@ -70,6 +76,8 @@ class InventoryMouse(Base):
     current_user_id = Column(String(50), nullable=True, index=True)
     current_user_name = Column(String(255), nullable=True)
     previous_user_name = Column(String(255), nullable=True)
+    status = Column(String(30), nullable=False, default="In Store", server_default="In Store")  # In Store | Assigned | Under Repair | Discarded
+    status_remarks = Column(String(255), nullable=True)
     created_at = Column(DateTime, server_default=func.now())
     updated_at = Column(DateTime, server_default=func.now(), onupdate=func.now())
 
@@ -86,5 +94,7 @@ class InventoryHeadphone(Base):
     brand = Column(String(100), nullable=True)
     location = Column(String(255), nullable=True)
     invoice_date = Column(Date, nullable=True)
+    status = Column(String(30), nullable=False, default="In Store", server_default="In Store")  # In Store | Under Repair | Discarded
+    status_remarks = Column(String(255), nullable=True)
     created_at = Column(DateTime, server_default=func.now())
     updated_at = Column(DateTime, server_default=func.now(), onupdate=func.now())

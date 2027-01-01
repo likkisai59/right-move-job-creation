@@ -581,9 +581,69 @@ def update_admin_details(employee_id: int, payload: AdminDetailsPayload, db: Ses
         if not emp:
             return JSONResponse(status_code=404, content=error_response("Employee not found"))
 
+        prev_assets = {
+            "sim_card_number": emp.sim_card_number,
+            "laptop_number": emp.laptop_number,
+            "keyboard_number": emp.keyboard_number,
+            "mouse_number": emp.mouse_number,
+        }
+
         update_data = payload.model_dump(exclude_unset=True)
         for field, value in update_data.items():
             setattr(emp, field, (value.strip() if isinstance(value, str) else value))
+
+        # Keep Inventory tables synced when assets are assigned/changed from Admin Details
+        from app.models.inventory import InventorySIMCard, InventorySystem, InventoryKeyboard, InventoryMouse
+        emp_name = f"{emp.first_name or ''} {emp.last_name or ''}".strip() or emp.employee_id
+
+        asset_specs = [
+            ("sim_card_number", InventorySIMCard, "sim_number", True),
+            ("laptop_number", InventorySystem, "rm_code", False),
+            ("keyboard_number", InventoryKeyboard, "rm_code", False),
+            ("mouse_number", InventoryMouse, "rm_code", False),
+        ]
+        for emp_field, model, code_col, is_sim in asset_specs:
+            if emp_field not in update_data:
+                continue
+            old_code = (prev_assets.get(emp_field) or "").strip()
+            new_code = (getattr(emp, emp_field) or "").strip()
+            if old_code == new_code:
+                continue
+            col_attr = getattr(model, code_col)
+            # Release previous asset held by this employee if changed
+            if old_code and old_code.upper() != "NA":
+                old_row = db.query(model).filter(col_attr == old_code).first()
+                if old_row and old_row.current_user_id == emp.employee_id:
+                    if is_sim:
+                        old_row.previous_user_3 = old_row.previous_user_2
+                        old_row.previous_user_2 = old_row.previous_user_1
+                        old_row.previous_user_1 = emp_name
+                    else:
+                        old_row.previous_user_name = emp_name
+                    old_row.current_user_id = None
+                    old_row.current_user_name = None
+                    if getattr(old_row, "status", "In Store") not in {"Under Repair", "Discarded"}:
+                        old_row.status = "In Store"
+            # Assign new asset if valid (not blank / NA)
+            if new_code and new_code.upper() != "NA":
+                new_row = db.query(model).filter(col_attr == new_code).first()
+                if new_row and getattr(new_row, "status", "In Store") not in {"Under Repair", "Discarded"}:
+                    if new_row.current_user_id and new_row.current_user_id != emp.employee_id:
+                        old_holder = db.query(Employee).filter(Employee.employee_id == new_row.current_user_id).first()
+                        if old_holder and getattr(old_holder, emp_field, None) == new_code:
+                            setattr(old_holder, emp_field, None)
+                        leaving = new_row.current_user_name or new_row.current_user_id
+                        if is_sim:
+                            new_row.previous_user_3 = new_row.previous_user_2
+                            new_row.previous_user_2 = new_row.previous_user_1
+                            new_row.previous_user_1 = leaving
+                        else:
+                            new_row.previous_user_name = leaving
+                    new_row.current_user_id = emp.employee_id
+                    new_row.current_user_name = emp_name
+                    new_row.status = "Assigned"
+                    if is_sim:
+                        new_row.bu = emp.assigned_business_unit or new_row.bu
 
         # Profile status rule (doc 4.1): any "No" -> profile remains In Process
         any_no = any(
@@ -655,6 +715,8 @@ def update_admin_exit_checklist(employee_id: int, payload: AdminExitChecklistPay
                         row.previous_user_name = row.current_user_name
                     row.current_user_id = None
                     setattr(row, name_field, None)
+                    if getattr(row, "status", "In Store") not in {"Under Repair", "Discarded"}:
+                        row.status = "In Store"
                     return True
                 return False
 

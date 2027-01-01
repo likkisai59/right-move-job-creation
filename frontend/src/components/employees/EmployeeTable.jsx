@@ -7,7 +7,21 @@ import Button from '../common/Button';
 import { formatDate } from '../../utils/formatters';
 import { checkPermission } from '../../api/authApi';
 
-const EmployeeTable = ({ employees = [], loading = false, onEdit, onDelete, filters, onFilterChange, designations = [], locations = [], managers = [] }) => {
+const EmployeeTable = ({
+  employees = [],
+  loading = false,
+  onEdit,
+  onDelete,
+  filters,
+  onFilterChange,
+  designations = [],
+  locations = [],
+  managers = [],
+  extraColumns = [],
+  renderActions = null,
+  showPassword = true,
+  emptyAction = undefined,
+}) => {
   const navigate = useNavigate();
 
   const userStr = localStorage.getItem('user');
@@ -118,7 +132,7 @@ const EmployeeTable = ({ employees = [], loading = false, onEdit, onDelete, filt
   const actionColumn = {
       key: 'actions',
       header: 'Actions',
-      render: (_, row) => (
+      render: (_, row) => renderActions ? renderActions(row) : (
         <div className="flex items-center gap-1">
           {canEditOrDelete ? (
             <>
@@ -160,9 +174,9 @@ const EmployeeTable = ({ employees = [], loading = false, onEdit, onDelete, filt
       ),
     };
 
-  const columns = [...baseColumns];
+  const columns = [...baseColumns, ...extraColumns];
   
-  if (isSuperAdmin) {
+  if (isSuperAdmin && showPassword) {
     columns.push({
       key: 'employeePassword',
       header: 'Employee Password',
@@ -193,9 +207,11 @@ const EmployeeTable = ({ employees = [], loading = false, onEdit, onDelete, filt
           title="No employees found"
           description="Add a new employee to get started"
           action={
-            <Button onClick={() => navigate('/employees/create')} icon={Users}>
-              Add Employee
-            </Button>
+            emptyAction !== undefined ? emptyAction : (
+              <Button onClick={() => navigate('/employees/create')} icon={Users}>
+                Add Employee
+              </Button>
+            )
           }
         />
       </div>

@@ -31,6 +31,11 @@ export const returnSIMCard = async (id) => {
   return response.data;
 };
 
+export const updateSIMCardStatus = async (id, status, remarks = '') => {
+  const response = await api.put(`/inventory/sim-cards/${id}/status`, { status, remarks });
+  return response.data;
+};
+
 // ── Systems (4.5) ────────────────────────────────────────────
 export const fetchSystems = async (params = {}) => {
   const response = await api.get('/inventory/systems', { params });
@@ -62,6 +67,11 @@ export const returnSystem = async (id) => {
   return response.data;
 };
 
+export const updateSystemStatus = async (id, status, remarks = '') => {
+  const response = await api.put(`/inventory/systems/${id}/status`, { status, remarks });
+  return response.data;
+};
+
 // ── Keyboards (4.6) ──────────────────────────────────────────
 export const fetchKeyboards = async (params = {}) => {
   const response = await api.get('/inventory/keyboards', { params });
@@ -85,6 +95,11 @@ export const assignKeyboard = async (id, employee_id) => {
 
 export const returnKeyboard = async (id) => {
   const response = await api.post(`/inventory/keyboards/${id}/return`);
+  return response.data;
+};
+
+export const updateKeyboardStatus = async (id, status, remarks = '') => {
+  const response = await api.put(`/inventory/keyboards/${id}/status`, { status, remarks });
   return response.data;
 };
 
@@ -114,6 +129,11 @@ export const returnMouse = async (id) => {
   return response.data;
 };
 
+export const updateMouseStatus = async (id, status, remarks = '') => {
+  const response = await api.put(`/inventory/mice/${id}/status`, { status, remarks });
+  return response.data;
+};
+
 // ── Headphones (4.8) ─────────────────────────────────────────
 export const fetchHeadphones = async (params = {}) => {
   const response = await api.get('/inventory/headphones', { params });
@@ -132,5 +152,10 @@ export const updateHeadphone = async (id, payload) => {
 
 export const deleteHeadphone = async (id) => {
   const response = await api.delete(`/inventory/headphones/${id}`);
+  return response.data;
+};
+
+export const updateHeadphoneStatus = async (id, status, remarks = '') => {
+  const response = await api.put(`/inventory/headphones/${id}/status`, { status, remarks });
   return response.data;
 };

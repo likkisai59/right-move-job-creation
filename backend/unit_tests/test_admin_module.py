@@ -315,12 +315,35 @@ def test_employee_inactivation_notifies_admins(client, db_session):
     assert any("Test Recruiter" in n.message for n in notifs)
 
 
-# ── 3.1 ORGANISATION INACTIVE → ACCOUNTS NOTIFICATION ────────
+# ── 3.1 ORGANISATION INACTIVE + LWD → ACCOUNTS NOTIFICATION ──
 
-def test_org_inactive_notifies_accounts(client, db_session):
-    payload = {
-        "organization_name": "Inactive Test Corp",
-        "status": "active",
+def _ensure_accounts_user(db_session):
+    existing = db_session.query(Employee).filter(
+        Employee.system_role == "account_user",
+        Employee.status == "Active",
+    ).first()
+    if existing:
+        return existing
+    acct = Employee(
+        employee_id="RM0098",
+        first_name="Accounts",
+        last_name="Tester",
+        designation="Accounts Executive",
+        system_role="account_user",
+        status="Active",
+        assigned_business_unit="Accounts",
+        employee_password="x",
+    )
+    db_session.add(acct)
+    db_session.commit()
+    db_session.refresh(acct)
+    return acct
+
+
+def _base_org_payload(name: str, status: str = "active", lwd=None):
+    data = {
+        "organization_name": name,
+        "status": status,
         "contract_signed_date": "2027-06-01",
         "contract_end_date": "2028-06-01",
         "contact_number": "9999999999",
@@ -335,22 +358,267 @@ def test_org_inactive_notifies_accounts(client, db_session):
         "cgst": 9.0,
         "sgst": 9.0,
     }
-    res = client.post("/api/organizations", json=payload)
-    assert res.status_code == 201
-    org_id = res.json()["data"]["id"]
+    if lwd is not None:
+        data["lwd"] = lwd
+    return data
 
+
+def test_org_inactive_lwd_scenarios_a_to_e(client, db_session):
+    _ensure_accounts_user(db_session)
     db_session.query(Notification).delete()
     db_session.commit()
 
-    up = client.put(f"/api/organizations/{org_id}", json={
+    # Scenario A: Active + LWD empty -> no notification
+    res = client.post("/api/organizations", json=_base_org_payload("Scenario A Corp", status="active"))
+    assert res.status_code == 201
+    created = res.json()["data"]
+    org_id = created["id"]
+    org_code = created["organization_id"]
+    assert created["lwd"] is None
+    assert db_session.query(Notification).filter(Notification.message.like("%Scenario A Corp%")).count() == 0
+
+    # Scenario B: Inactive + LWD empty -> no premature notification
+    up_b = client.put(f"/api/organizations/{org_id}", json={
         "status": "inactive",
+        "lwd": None,
         "contract_signed_date": "2027-06-01",
         "contract_end_date": "2028-06-01",
     })
-    assert up.status_code == 200
+    assert up_b.status_code == 200
+    assert up_b.json()["data"]["status"] == "inactive"
+    assert up_b.json()["data"]["lwd"] is None
+    assert db_session.query(Notification).filter(Notification.message.like("%Scenario A Corp%")).count() == 0
 
-    from app.models.employee import Employee as EmpModel
-    accounts_users = db_session.query(EmpModel).filter(EmpModel.system_role == "account_user").all()
-    if accounts_users:
-        notifs = db_session.query(Notification).filter(Notification.message.like("%Inactive%")).all()
-        assert len(notifs) > 0
+    # Scenario C: Inactive + LWD added -> Accounts notification generated
+    up_c = client.put(f"/api/organizations/{org_id}", json={
+        "status": "inactive",
+        "lwd": "2027-09-30",
+        "contract_signed_date": "2027-06-01",
+        "contract_end_date": "2028-06-01",
+    })
+    assert up_c.status_code == 200
+    assert up_c.json()["data"]["lwd"] == "2027-09-30"
+    assert up_c.json()["data"]["contract_end_date"] == "2028-06-01"  # separate from LWD
+
+    notifs_c = db_session.query(Notification).filter(Notification.message.like("%Scenario A Corp%")).all()
+    assert len(notifs_c) >= 1
+    msg = notifs_c[0].message
+    assert "Scenario A Corp" in msg
+    assert org_code in msg
+    assert "Inactive" in msg
+    assert "LWD: 2027-09-30" in msg
+    assert "Notified at:" in msg
+    count_after_c = len(notifs_c)
+
+    # Scenario D: Inactive + same LWD saved again -> no duplicate notification
+    up_d = client.put(f"/api/organizations/{org_id}", json={
+        "status": "inactive",
+        "lwd": "2027-09-30",
+        "contract_signed_date": "2027-06-01",
+        "contract_end_date": "2028-06-01",
+    })
+    assert up_d.status_code == 200
+    assert db_session.query(Notification).filter(Notification.message.like("%Scenario A Corp%")).count() == count_after_c
+
+    # Scenario E: Inactive + LWD updated -> LWD persisted, no unintended duplicate notification
+    up_e = client.put(f"/api/organizations/{org_id}", json={
+        "status": "inactive",
+        "lwd": "2027-10-15",
+        "contract_signed_date": "2027-06-01",
+        "contract_end_date": "2028-06-01",
+    })
+    assert up_e.status_code == 200
+    assert up_e.json()["data"]["lwd"] == "2027-10-15"
+    assert db_session.query(Notification).filter(Notification.message.like("%Scenario A Corp%")).count() == count_after_c
+
+
+def test_org_inactive_lwd_scenario_f_active_to_inactive(client, db_session):
+    _ensure_accounts_user(db_session)
+    db_session.query(Notification).delete()
+    db_session.commit()
+
+    res = client.post("/api/organizations", json=_base_org_payload("Scenario F Corp", status="active"))
+    assert res.status_code == 201
+    org_id = res.json()["data"]["id"]
+    org_code = res.json()["data"]["organization_id"]
+
+    # Scenario F: Active -> Inactive + LWD provided in same request
+    up_f = client.put(f"/api/organizations/{org_id}", json={
+        "status": "inactive",
+        "lwd": "2027-11-30",
+        "contract_signed_date": "2027-06-01",
+        "contract_end_date": "2028-06-01",
+    })
+    assert up_f.status_code == 200
+    assert up_f.json()["data"]["status"] == "inactive"
+    assert up_f.json()["data"]["lwd"] == "2027-11-30"
+
+    notifs = db_session.query(Notification).filter(Notification.message.like("%Scenario F Corp%")).all()
+    assert len(notifs) >= 1
+    assert org_code in notifs[0].message
+    assert "Inactive" in notifs[0].message
+    assert "LWD: 2027-11-30" in notifs[0].message
+    assert "Notified at:" in notifs[0].message
+
+
+def test_org_create_inactive_with_lwd_notifies_accounts(client, db_session):
+    _ensure_accounts_user(db_session)
+    db_session.query(Notification).delete()
+    db_session.commit()
+
+    res = client.post(
+        "/api/organizations",
+        json=_base_org_payload("Direct Inactive Corp", status="inactive", lwd="2027-12-01"),
+    )
+    assert res.status_code == 201
+    assert res.json()["data"]["lwd"] == "2027-12-01"
+    notifs = db_session.query(Notification).filter(Notification.message.like("%Direct Inactive Corp%")).all()
+    assert len(notifs) >= 1
+    assert "LWD: 2027-12-01" in notifs[0].message
+
+
+# ── MANAGER FOLLOW-UP TESTS: HISTORICAL ORG EDIT DATES, INVENTORY SYNC, UNDER REPAIR / DISCARDED ──
+
+def test_org_edit_allows_historical_contract_dates(client, db_session):
+    from app.models.organization import Organization
+
+    org = Organization(
+        organization_id="ORG900",
+        organization_name="Historical Contract Corp",
+        status="active",
+        contract_signed_date=date(2026, 12, 14),
+        contract_end_date=date(2028, 1, 2),
+        contact_number="9999999999",
+        band="L1",
+        rate="10",
+        poc_name="Test POC",
+        poc_contact="8888888888",
+        poc_email_id="poc@hist.com",
+        location="Mumbai",
+        complete_address="Mumbai",
+        gst_number="27AAAAA1111A1Z1",
+        cgst=9.0,
+        sgst=9.0,
+    )
+    db_session.add(org)
+    db_session.commit()
+    db_session.refresh(org)
+
+    ok = client.put(f"/api/organizations/{org.id}", json={
+        "contract_signed_date": "2026-12-14",
+        "contract_end_date": "2028-01-02",
+        "location": "Pune",
+    })
+    assert ok.status_code == 200, ok.text
+    assert ok.json()["data"]["contract_signed_date"] == "2026-12-14"
+    assert ok.json()["data"]["location"] == "Pune"
+
+    bad = client.put(f"/api/organizations/{org.id}", json={
+        "contract_signed_date": "2026-12-14",
+        "contract_end_date": "2026-12-10",
+    })
+    assert bad.status_code == 422
+
+
+def test_inventory_assign_syncs_employee_and_return_clears(client, db_session):
+    emp = _seed_employee(db_session)
+
+    assert client.post("/api/inventory/sim-cards", json={"sim_number": "9111111111", "operator": "Jio"}).status_code == 201
+    assert client.post("/api/inventory/systems", json={"rm_code": "SYS900", "system_type": "Laptop", "brand": "HP"}).status_code == 201
+    assert client.post("/api/inventory/keyboards", json={"rm_code": "KB900"}).status_code == 201
+    assert client.post("/api/inventory/mice", json={"rm_code": "MS900"}).status_code == 201
+
+    sim_id = client.get("/api/inventory/sim-cards").json()["data"][0]["id"]
+    sys_id = client.get("/api/inventory/systems").json()["data"][0]["id"]
+    kb_id = client.get("/api/inventory/keyboards").json()["data"][0]["id"]
+    ms_id = client.get("/api/inventory/mice").json()["data"][0]["id"]
+
+    r_sim = client.post(f"/api/inventory/sim-cards/{sim_id}/assign", json={"employee_id": emp.employee_id})
+    r_sys = client.post(f"/api/inventory/systems/{sys_id}/assign", json={"employee_id": emp.employee_id})
+    r_kb = client.post(f"/api/inventory/keyboards/{kb_id}/assign", json={"employee_id": emp.employee_id})
+    r_ms = client.post(f"/api/inventory/mice/{ms_id}/assign", json={"employee_id": emp.employee_id})
+    assert all(r.status_code == 200 for r in [r_sim, r_sys, r_kb, r_ms])
+    assert r_sim.json()["data"]["status"] == "Assigned"
+    assert r_sim.json()["data"]["current_user"] == "Test Recruiter"
+
+    db_session.refresh(emp)
+    assert emp.sim_card_number == "9111111111"
+    assert emp.sim_card_assigned == "Yes"
+    assert emp.laptop_number == "SYS900"
+    assert emp.system_assigned == "Yes"
+    assert emp.keyboard_number == "KB900"
+    assert emp.mouse_number == "MS900"
+
+    assert client.post(f"/api/inventory/sim-cards/{sim_id}/return").status_code == 200
+    assert client.post(f"/api/inventory/systems/{sys_id}/return").status_code == 200
+    db_session.refresh(emp)
+    assert emp.sim_card_number is None
+    assert emp.laptop_number is None
+
+
+def test_inventory_under_repair_discarded_and_delete_all_categories(client, db_session):
+    emp = _seed_employee(db_session)
+
+    client.post("/api/inventory/sim-cards", json={"sim_number": "9222222222", "operator": "Airtel"})
+    client.post("/api/inventory/systems", json={"rm_code": "SYS901", "system_type": "PC", "brand": "Dell"})
+    client.post("/api/inventory/keyboards", json={"rm_code": "KB901"})
+    client.post("/api/inventory/mice", json={"rm_code": "MS901"})
+    client.post("/api/inventory/headphones", json={"rm_code": "HP901", "brand": "JBL", "location": "Mumbai"})
+
+    sim_id = client.get("/api/inventory/sim-cards").json()["data"][0]["id"]
+    sys_id = client.get("/api/inventory/systems").json()["data"][0]["id"]
+    kb_id = client.get("/api/inventory/keyboards").json()["data"][0]["id"]
+    ms_id = client.get("/api/inventory/mice").json()["data"][0]["id"]
+    hp_id = client.get("/api/inventory/headphones").json()["data"][0]["id"]
+
+    assert client.post(f"/api/inventory/sim-cards/{sim_id}/assign", json={"employee_id": emp.employee_id}).status_code == 200
+    ur_sim = client.put(f"/api/inventory/sim-cards/{sim_id}/status", json={"status": "Under Repair", "remarks": "Network issue"})
+    assert ur_sim.status_code == 200
+    assert ur_sim.json()["data"]["status"] == "Under Repair"
+    assert ur_sim.json()["data"]["status_remarks"] == "Network issue"
+    assert ur_sim.json()["data"]["current_user_id"] is None
+    db_session.refresh(emp)
+    assert emp.sim_card_number is None
+
+    assert client.post(f"/api/inventory/sim-cards/{sim_id}/assign", json={"employee_id": emp.employee_id}).status_code == 400
+
+    filtered = client.get("/api/inventory/sim-cards?status=Under Repair").json()["data"]
+    assert len(filtered) == 1 and filtered[0]["id"] == sim_id
+
+    assert client.put(f"/api/inventory/systems/{sys_id}/status", json={"status": "Under Repair", "remarks": "SSD fault"}).status_code == 200
+    assert client.put(f"/api/inventory/keyboards/{kb_id}/status", json={"status": "Discarded", "remarks": "Keys broken"}).status_code == 200
+    assert client.put(f"/api/inventory/mice/{ms_id}/status", json={"status": "Discarded", "remarks": "Sensor dead"}).status_code == 200
+    assert client.put(f"/api/inventory/headphones/{hp_id}/status", json={"status": "Under Repair", "remarks": "Left ear mute"}).status_code == 200
+
+    assert client.get("/api/inventory/headphones?status=Under Repair").json()["data"][0]["status"] == "Under Repair"
+    assert client.post(f"/api/inventory/keyboards/{kb_id}/assign", json={"employee_id": emp.employee_id}).status_code == 400
+
+    assert client.put(f"/api/inventory/keyboards/{kb_id}/status", json={"status": "In Store"}).status_code == 200
+    assert client.post(f"/api/inventory/keyboards/{kb_id}/assign", json={"employee_id": emp.employee_id}).status_code == 200
+
+    assert client.delete(f"/api/inventory/keyboards/{kb_id}").status_code == 200
+    db_session.refresh(emp)
+    assert emp.keyboard_number is None
+
+
+def test_admin_details_syncs_back_to_inventory(client, db_session):
+    emp = _seed_employee(db_session)
+    client.post("/api/inventory/sim-cards", json={"sim_number": "9333333333", "operator": "VI"})
+    payload = {
+        "outlook_mail_assigned": "Yes", "outlook_mail_id": "test@rm.in",
+        "sim_card_assigned": "Yes", "sim_card_number": "9333333333",
+        "gmail_configured": "Yes", "gmail_id": "t@gmail.com",
+        "whatsapp_business_configured": "Yes", "system_assigned": "Yes",
+        "monitor_number": "NA", "keyboard_number": "NA",
+        "mouse_number": "NA", "laptop_number": "NA",
+        "google_sheet_configured": "Yes", "linkedin_configured": "NA",
+        "added_to_biometric": "Yes", "added_to_whatsapp_groups": "Yes",
+        "insurance_policy_admitted": "NA", "id_card_admitted": "Yes",
+    }
+    res = client.put(f"/api/employees/{emp.id}/admin-details", json=payload)
+    assert res.status_code == 200
+
+    sim = [s for s in client.get("/api/inventory/sim-cards").json()["data"] if s["sim_number"] == "9333333333"][0]
+    assert sim["status"] == "Assigned"
+    assert sim["current_user_id"] == emp.employee_id
+    assert sim["current_user"] == "Test Recruiter"

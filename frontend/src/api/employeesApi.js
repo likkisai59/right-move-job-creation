@@ -94,6 +94,12 @@ const mapToFrontend = (data) => {
     addedToBiometric: data.added_to_biometric,
     addedToWhatsappGroups: data.added_to_whatsapp_groups,
 
+    // HR Central — extra fields shown in trackers
+    personal_mobile: data.personal_mobile,
+    personalEmail: data.personal_email,
+    work_location: data.work_location,
+    employmentType: data.employment_type,
+
     // HR Central — checklists (exit flow)
     hrExitChecklist: data.hr_exit_checklist,
     adminExitChecklist: data.admin_exit_checklist,
