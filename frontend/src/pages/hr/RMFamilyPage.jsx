@@ -205,15 +205,18 @@ const RMFamilyPage = () => {
   };
 
   const searchResult = useMemo(() => {
-    const q = activeQuery.trim().toLowerCase();
+    const q = activeQuery.trim().replace(/\s+/g, ' ').toLowerCase();
     if (!q || !allNodes.length) return null;
+
+    const getNormalizedName = (n) =>
+      `${n.firstName || ''} ${n.lastName || ''}`.trim().replace(/\s+/g, ' ').toLowerCase();
 
     // Prefer exact ID or exact name match, then partial match
     const match =
       allNodes.find((n) => String(n.employeeId || '').trim().toLowerCase() === q) ||
-      allNodes.find((n) => `${n.firstName || ''} ${n.lastName || ''}`.trim().toLowerCase() === q) ||
+      allNodes.find((n) => getNormalizedName(n) === q) ||
       allNodes.find((n) => {
-        const name = `${n.firstName || ''} ${n.lastName || ''}`.trim().toLowerCase();
+        const name = getNormalizedName(n);
         const empId = String(n.employeeId || '').trim().toLowerCase();
         return name.includes(q) || empId.includes(q);
       });
